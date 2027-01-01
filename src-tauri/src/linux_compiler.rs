@@ -3,17 +3,19 @@
 //! 57 MB with clang, the C and C++ libraries and their headers, which needs nothing of the system. Pinned here by its
 //! SHA-256, put in `<local>/tools/`, never outside the launcher's folder.
 //!
-//! A compiler of the system that works is always used first, and the `CXX` and `CC` of a player who chose theirs are kept.
-//! prepare.rs and prepare_3ds.rs read these two variables: the downloaded compiler is given through them.
+//! A compiler of the system that works is used instead, and the `CXX` and `CC` of a player who chose theirs are kept.
 
-use crate::error::fail;
+use crate::error::{create_failed, fail, write_failed};
+use crate::paths::Paths;
 use crate::prepare::{self, go_on, run, run_or_cancel, s, step, Report, Stop};
 use crate::updates::{self, Asset};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{mpsc, Arc};
+use std::time::Duration;
 
 /// The archive (https://ziglang.org/download/), its name being its folder's. Another version: another name and another sum.
-const NAME: &str = "zig-x86_64-linux-0.17.1";
+pub(crate) const NAME: &str = "zig-x86_64-linux-0.17.1";
 const SHA256: &str = "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a";
 const SIZE: u64 = 57_411_036;
 /// Where it comes from: ziglang.org asks programs to take it from its mirrors first. Whoever gives it, the sum decides.
@@ -30,40 +32,46 @@ fn dir(tools: &Path) -> PathBuf {
 }
 
 /// The two commands given as `CXX` and `CC`. The oldest system the launcher itself runs on (glibc 2.35), any x86-64
-/// processor, and without what Zig adds and g++ does not: checks of undefined behaviour in programs not optimised, and
-/// `__DATE__` refused. `cache` keeps the C++ library, built once (40 s); `work`, a copy of each object made, is not kept.
+/// processor, and without what Zig adds and g++ does not: checks of undefined behaviour in programs not optimised,
+/// `__DATE__` refused, and the kit's SDL (which may ask for a newer glibc than 2.35) refused at the link. `cache` keeps the C++ library, built once (40 s); `work`, a copy of each object made, is not kept.
 fn commands(dir: &Path) -> [(&'static str, PathBuf, String); 2] {
     [("CXX", "c++"), ("CC", "cc")].map(|(var, kind)| {
         let text = format!(
             "#!/bin/sh\nhere=$(dirname \"$(readlink -f \"$0\")\")\nexport ZIG_GLOBAL_CACHE_DIR=\"$here/cache\" ZIG_LOCAL_CACHE_DIR=\"$here/work\"\n\
-             exec \"$here/zig\" {kind} -target x86_64-linux-gnu.2.35 -fno-sanitize=undefined -Wno-date-time \"$@\"\n"
+             exec \"$here/zig\" {kind} -target x86_64-linux-gnu.2.35 -fno-sanitize=undefined -Wno-date-time -Wl,--allow-shlib-undefined \"$@\"\n"
         );
         (var, dir.join(format!("ie-{kind}")), text)
     })
 }
 
-/// Whole: the commands are written last.
+/// Whole: the commands are written last. Looked at again each time: a folder someone emptied is downloaded again.
 fn installed(tools: &Path) -> bool {
-    commands(&dir(tools)).iter().all(|(_, path, _)| path.is_file())
+    let d = dir(tools);
+    commands(&d).iter().all(|(_, path, _)| path.is_file()) && d.join("zig").is_file() && d.join("lib/libcxx/include/string").is_file()
 }
 
-/// Gives the downloaded compiler to the preparation, if there is one and the player chose none. At the start of the launcher
-/// too: the name of the compiler says whether a game is prepared with the present one.
-pub fn use_installed(paths: &crate::paths::Paths) {
-    give(&paths.local.join("tools"));
+/// The downloaded compiler, if there is one: `prepare.rs` takes it for the code of IE1 and IE2, then `prepare_3ds.rs` for
+/// IE3's. Once there it stays the one used, even with a compiler installed since in the system: changing makes the whole
+/// game again. None with a compiler named by the player.
+pub(crate) fn cxx(paths: &Paths) -> Option<PathBuf> {
+    given(paths, "CXX")
 }
 
-fn give(tools: &Path) {
-    if installed(tools) && !chosen(tools) {
-        for (var, path, _) in commands(&dir(tools)) {
-            std::env::set_var(var, path);
-        }
+pub(crate) fn cc(paths: &Paths) -> Option<PathBuf> {
+    given(paths, "CC")
+}
+
+fn given(paths: &Paths, var: &str) -> Option<PathBuf> {
+    let tools = paths.local.join("tools");
+    if chosen() || !installed(&tools) {
+        return None;
     }
+    commands(&dir(&tools)).into_iter().find(|(v, ..)| *v == var).map(|(_, path, _)| path)
 }
 
-/// The player named their compiler: not the ones `give` names.
-fn chosen(tools: &Path) -> bool {
-    commands(&dir(tools)).iter().any(|(var, path, _)| std::env::var_os(var).is_some_and(|v| Path::new(&v) != path))
+/// The player named their compiler.
+fn chosen() -> bool {
+    std::env::var_os("CXX").is_some() || std::env::var_os("CC").is_some()
 }
 
 /// The system's compilers make a program: SteamOS can have `gcc` without the headers, and a system `cc` without `c++`.
@@ -83,7 +91,7 @@ fn system_works(work: &Path) -> bool {
 }
 
 /// What the compiler left of a preparation, taken away at its end, whatever that is (object_cache.rs has its own copies).
-pub struct Work(PathBuf);
+pub(crate) struct Work(PathBuf);
 
 impl Drop for Work {
     fn drop(&mut self) {
@@ -91,21 +99,15 @@ impl Drop for Work {
     }
 }
 
-/// Before a preparation: a compiler there is, the system's or the one downloaded now. Keep the answer until its end.
-pub fn ensure(paths: &crate::paths::Paths, report: Report, cancel: &AtomicBool) -> Result<Work, String> {
+/// Inside a preparation (so one at a time): a compiler there is, the system's or the one downloaded now. Keep the answer
+/// until its end.
+pub(crate) fn ensure(paths: &Paths, report: Report, cancel: &AtomicBool) -> Result<Work, String> {
     let tools = paths.local.join("tools");
     let work = Work(dir(&tools).join("work"));
-    if chosen(&tools) {
-        return Ok(work);
-    }
-    if !installed(&tools) {
-        if system_works(&tools.join("try")) {
-            return Ok(work);
-        }
+    if !chosen() && !installed(&tools) && !system_works(&tools.join("try")) {
         prepare::log(paths, &format!("[compiler] none that works on this system: {NAME} is downloaded"));
         install(&tools, report, cancel).inspect_err(|e| prepare::log(paths, &format!("[compiler] {e}")))?;
     }
-    give(&tools);
     Ok(work)
 }
 
@@ -118,39 +120,66 @@ fn addresses(list: &str, from: usize) -> Vec<String> {
     out.into_iter().map(|a| format!("{a}/{NAME}.tar.xz")).collect()
 }
 
+/// What the network is asked, away from here: « Cancel » is heard at once, even when a server does not answer.
+fn away<T: Send + 'static>(cancel: &AtomicBool, mut each: impl FnMut(), ask: impl FnOnce(Arc<AtomicBool>) -> T + Send + 'static) -> Result<T, String> {
+    let (stop, (told, answer)) = (Arc::new(AtomicBool::new(false)), mpsc::channel());
+    let theirs = stop.clone();
+    std::thread::spawn(move || told.send(ask(theirs)));
+    loop {
+        match answer.recv_timeout(Duration::from_millis(100)) {
+            Ok(a) => return Ok(a),
+            Err(mpsc::RecvTimeoutError::Timeout) => each(),
+            Err(mpsc::RecvTimeoutError::Disconnected) => return Err(fail("prepare.compilerDownloadFailed").into()),
+        }
+        if let Err(e) = go_on(cancel) {
+            stop.store(true, Ordering::SeqCst);
+            return Err(e);
+        }
+    }
+}
+
 fn mirrors() -> String {
-    let get = || updates::client().ok()?.get(MIRRORS).timeout(std::time::Duration::from_secs(10)).send().ok()?.error_for_status().ok()?.text().ok();
+    let get = || updates::client().ok()?.get(MIRRORS).timeout(Duration::from_secs(10)).send().ok()?.error_for_status().ok()?.text().ok();
     get().unwrap_or_default()
 }
 
 fn install(tools: &Path, report: Report, cancel: &AtomicBool) -> Result<(), String> {
-    std::fs::create_dir_all(tools).map_err(|e| crate::error::create_failed(tools, e))?;
+    std::fs::create_dir_all(tools).map_err(|e| create_failed(tools, e))?;
     let archive = tools.join(format!("{NAME}.tar.xz"));
     let right = |p: &Path| updates::sha256_file(p).is_ok_and(|h| h == SHA256);
     if !right(&archive) {
         step(report, "download", 0.0);
-        let from = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_nanos() as usize).unwrap_or(0);
+        let _ = std::fs::remove_file(&archive);
+        // Another name each time: a download given up may still be ending.
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos() as usize);
+        let part = tools.join(format!("{NAME}.{now}.part"));
+        for old in std::fs::read_dir(tools).into_iter().flatten().flatten().filter(|e| e.file_name().to_string_lossy().starts_with(NAME) && e.path().is_file()) {
+            let _ = std::fs::remove_file(old.path());
+        }
         let mut error = String::new();
-        let mut got = false;
-        for url in addresses(&mirrors(), from) {
-            go_on(cancel)?;
+        for url in addresses(&away(cancel, || (), |_| mirrors())?, now) {
             let asset = Asset { name: format!("{NAME}.tar.xz"), size: SIZE, browser_download_url: url };
-            let result = updates::download_until(&asset, &archive, &mut |p| step(report, "download", p), cancel);
-            go_on(cancel)?;
-            match result {
+            let (got, to) = (Arc::new(AtomicU64::new(0)), part.clone());
+            let count = got.clone();
+            let result = away(
+                cancel,
+                || step(report, "download", f64::from_bits(got.load(Ordering::Relaxed))),
+                move |stop| updates::download_until(&asset, &to, &mut |p| count.store(p.to_bits(), Ordering::Relaxed), &stop),
+            )?;
+            error = match result {
+                Err(e) => fail("prepare.compilerDownloadFailed").detail(e).into(),
                 Ok(()) => {
                     step(report, "verifyDownload", -1.0);
-                    got = right(&archive);
-                    if got {
+                    if right(&part) {
+                        std::fs::rename(&part, &archive).map_err(|e| write_failed(&archive, e))?;
                         break;
                     }
-                    let _ = std::fs::remove_file(&archive);
-                    error = fail("prepare.compilerDamaged").into();
+                    let _ = std::fs::remove_file(&part);
+                    fail("prepare.compilerDamaged").into()
                 }
-                Err(e) => error = fail("prepare.compilerDownloadFailed").detail(e).into(),
-            }
+            };
         }
-        if !got {
+        if !archive.is_file() {
             return Err(error);
         }
     }
@@ -165,7 +194,7 @@ fn install(tools: &Path, report: Report, cancel: &AtomicBool) -> Result<(), Stri
 fn unpack(archive: &Path, tools: &Path, cancel: &AtomicBool) -> Result<(), String> {
     let fresh = tools.join("new");
     let _ = std::fs::remove_dir_all(&fresh);
-    std::fs::create_dir_all(&fresh).map_err(|e| crate::error::create_failed(&fresh, e))?;
+    std::fs::create_dir_all(&fresh).map_err(|e| create_failed(&fresh, e))?;
     let result = (|| {
         let mut args: Vec<String> = vec!["tar".into()];
         args.extend(LEFT_OUT.iter().map(|d| format!("--exclude={NAME}/{d}")));
@@ -177,13 +206,13 @@ fn unpack(archive: &Path, tools: &Path, cancel: &AtomicBool) -> Result<(), Strin
         let (from, to) = (fresh.join(NAME), dir(tools));
         for (_, path, text) in commands(&from) {
             use std::os::unix::fs::PermissionsExt;
-            std::fs::write(&path, text).and_then(|()| std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))).map_err(|e| crate::error::write_failed(&path, e))?;
+            std::fs::write(&path, text).and_then(|()| std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))).map_err(|e| write_failed(&path, e))?;
         }
         if run(&[s(&from.join("ie-c++")), "--version".into()]).is_err() {
             return Err(fail("prepare.compilerIncomplete").into());
         }
         let _ = std::fs::remove_dir_all(&to);
-        std::fs::rename(&from, &to).map_err(|e| crate::error::write_failed(&to, e))
+        std::fs::rename(&from, &to).map_err(|e| write_failed(&to, e))
     })();
     let _ = std::fs::remove_dir_all(&fresh);
     result
@@ -211,11 +240,25 @@ mod tests {
             assert!(text.contains("-fno-sanitize=undefined") && text.contains("x86_64-linux-gnu.2.35"));
             std::fs::write(path, text).unwrap();
         }
+        assert!(!installed(&tools), "without the compiler itself");
+        std::fs::create_dir_all(dir(&tools).join("lib/libcxx/include")).unwrap();
+        for f in ["zig", "lib/libcxx/include/string"] {
+            std::fs::write(dir(&tools).join(f), "").unwrap();
+        }
         assert!(installed(&tools));
         std::fs::remove_dir_all(&tools).unwrap();
     }
 
-    /// The real archive, from IE_ZIG (a .tar.xz) or the network: a C++ program made with no compiler in PATH.
+    /// A server that does not answer: « Cancel » does not wait for it.
+    #[test]
+    fn cancel_is_heard_while_the_network_is_slow() {
+        let cancel = AtomicBool::new(false);
+        let began = std::time::Instant::now();
+        let r = away(&cancel, || cancel.store(true, Ordering::SeqCst), |_| std::thread::sleep(Duration::from_secs(20)));
+        assert!(prepare::is_cancelled(&r.unwrap_err()) && began.elapsed() < Duration::from_secs(5));
+    }
+
+    /// The real archive, from the network: a C++ program made with it.
     #[test]
     #[ignore]
     fn real_compiler() {

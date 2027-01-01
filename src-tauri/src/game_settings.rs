@@ -868,7 +868,7 @@ mod tests {
             assert_eq!(got[key], value, "{key}");
         }
         assert_eq!(got["ui.achievement_popups"], "true");
-        assert_eq!(got.len(), 8 + 2 + 20 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 1 + 5 + 37 * 2 + 1 + 6 + 1);
+        assert_eq!(got.len(), 8 + 2 + 21 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 1 + 5 + 37 * 2 + 1 + 6 + 1);
     }
 
     #[test]

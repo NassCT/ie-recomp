@@ -143,7 +143,7 @@ El lanzador funciona en ordenadores de 64 bits (x86-64). Se compila en Ubuntu 22
 
 1. **Descarga**: en la [página de versiones](https://github.com/NassCT/ie-recomp/releases/latest), descarga `IE-Recomp-X.Y.Z-Linux-x64.AppImage` (un solo archivo) o `IE-Recomp-X.Y.Z-Linux-x64.tar.xz` (lo mismo en forma de carpeta). Ambos incluyen el kit del juego.
 2. **Inicio**: haz ejecutable el AppImage (gestor de archivos: Propiedades › Permisos › «Permitir ejecutar el archivo como un programa», o `chmod +x IE-Recomp-*.AppImage` en un terminal) y ábrelo. Con el tar.xz: descomprímelo donde quieras y ejecuta `AppRun`.
-3. **Compilador de C++**: no hay que hacer nada. El juego se compila en tu ordenador con el compilador del sistema (`c++`, incluido con g++) si hay uno que funcione; si no, el lanzador descarga uno por sí mismo (57 MB, una sola vez, unos 550 MB ya instalado) en su propia carpeta. No se instala nada en el sistema.
+3. **Compilador de C++**: no hay que hacer nada. El juego se compila en tu ordenador con el compilador del sistema (`c++`, incluido con g++) si hay uno que funcione; si no, el lanzador descarga uno por sí mismo (57 MB, una sola vez, unos 460 MB ya instalado) en su propia carpeta. No se instala nada en el sistema.
 4. **Actualizaciones**: los archivos de Linux son portátiles, así que no se actualizan solos (Ajustes › Acerca de tiene un botón a la página de versiones). Descarga la nueva versión y ejecútala en lugar de la anterior: tus partidas y ajustes se conservan.
 
 Si el AppImage no abre y dice «No suitable fusermount binary found», instala FUSE 3 (el paquete `fuse3` de tu distribución) o utiliza el tar.xz, que no necesita FUSE.

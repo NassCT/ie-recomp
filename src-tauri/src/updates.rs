@@ -523,7 +523,7 @@ pub fn download(asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Re
     download_with(&client()?, asset, dest, progress, None)
 }
 
-/// The same, stopped as soon as `cancel` is set (an error like another: the caller knows that it asked).
+/// The same, which ends when `cancel` is set (an error like another: the caller knows that it asked).
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 pub(crate) fn download_until(asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64), cancel: &std::sync::atomic::AtomicBool) -> Result<(), String> {
     download_with(&client()?, asset, dest, progress, Some(cancel))

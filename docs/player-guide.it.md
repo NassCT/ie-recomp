@@ -143,7 +143,7 @@ Il launcher funziona sui PC a 64 bit (x86-64). È costruito su Ubuntu 22.04, qui
 
 1. **Scaricare**: nella [pagina delle versioni](https://github.com/NassCT/ie-recomp/releases/latest), prendi `IE-Recomp-X.Y.Z-Linux-x64.AppImage` (un solo file) o `IE-Recomp-X.Y.Z-Linux-x64.tar.xz` (la stessa cosa in una cartella). Entrambi contengono il kit di gioco.
 2. **Avviare**: rendi eseguibile l'AppImage (gestore di file: Proprietà › Permessi › «Consenti l'esecuzione del file come programma», oppure `chmod +x IE-Recomp-*.AppImage` in un terminale), poi aprila. Il tar.xz: estrailo dove vuoi e avvia `AppRun`.
-3. **Il compilatore C++**: niente da fare. Il gioco si prepara sul tuo computer con il compilatore del sistema (`c++`, installato con g++) se ce n'è uno che funziona; altrimenti il launcher ne scarica uno da solo (57 MB, una volta sola, circa 550 MB una volta al suo posto) nella propria cartella. Nel sistema non viene installato nulla.
+3. **Il compilatore C++**: niente da fare. Il gioco si prepara sul tuo computer con il compilatore del sistema (`c++`, installato con g++) se ce n'è uno che funziona; altrimenti il launcher ne scarica uno da solo (57 MB, una volta sola, circa 460 MB una volta al suo posto) nella propria cartella. Nel sistema non viene installato nulla.
 4. **Aggiornamenti**: i file Linux sono portatili, quindi non si aggiornano mai da soli (Impostazioni › Informazioni ha un pulsante verso la pagina delle versioni). Scarica la nuova versione e avviala al posto della vecchia: salvataggi e impostazioni restano.
 
 Se l'AppImage non si apre e dice «No suitable fusermount binary found», installa FUSE 3 (il pacchetto `fuse3` della tua distribuzione), oppure prendi il tar.xz, che non ha bisogno di FUSE.
