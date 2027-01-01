@@ -2101,6 +2101,7 @@
     "techNoMatch": "No technique matches this filter.",
     "techReset": "Reset",
     "techHint": "Changes the 6 techniques already learnt in this save. Pick any slot above to replace or clear it.",
+    "techBack": "In this game, a cleared technique that the player already knows at their level comes back when you load the save. Replace it with another one instead.",
     "techUnknown": "Technique #{{id}}",
     "noCartridge": "Prepare the game first: names and levels are read from the copied cartridge. Only the money can be changed until then.",
     "closeGame": "Close the game before editing a save: it would write over the changes.",

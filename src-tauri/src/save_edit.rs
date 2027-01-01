@@ -3028,4 +3028,28 @@ pub(crate) mod tests {
         println!("{code}: chapter {}, Points/Inventory/Team/System written, {} backups", again.summary.chapter, crate::backups::list(&backups, &id).len());
         let _ = std::fs::remove_dir_all(&root);
     }
+
+    /// Writes a copy of a save with a change in it, to open it in the game:
+    ///   IE_ROM=... IE_SAVE=... IE_OUT=... IE_EDIT='{"money":123456}' cargo test --lib edits_a_copy -- --ignored --nocapture
+    /// Without IE_EDIT it only says what the save holds.
+    #[test]
+    #[ignore]
+    fn edits_a_copy() {
+        let get = |name| std::env::var(name).ok();
+        let (Some(rom), Some(save)) = (get("IE_ROM"), get("IE_SAVE")) else { return };
+        let game = if rom.ends_with(".3ds") { Game::from_3ds_rom(Path::new(&rom)) } else { Game::from_nds(&mut NdsFile::open(Path::new(&rom)).unwrap()) }.unwrap();
+        let mut d = std::fs::read(&save).unwrap();
+        if let (Some(edit), Some(out)) = (get("IE_EDIT"), get("IE_OUT")) {
+            assert_ne!(save, out, "the copy takes another name");
+            apply(&mut d, &serde_json::from_str(&edit).unwrap(), Some(&game)).unwrap();
+            std::fs::write(out, &d).unwrap();
+        }
+        let v = view(&d, Some(&game)).unwrap();
+        println!("{} points, {} friendship, {} {:?} {:?}", v.money, v.friendship, v.summary.player, v.summary.team, v.ie1_settings);
+        println!("items {:?}", v.items.iter().map(|i| (i.id, i.count, i.name.as_str())).collect::<Vec<_>>());
+        for p in v.players.iter().take(4) {
+            let names = p.techniques.map(|t| game.techniques.iter().find(|g| g.0 == t).map_or("-", |g| g.1.as_str()));
+            println!("{} {} level {} xp {} {names:?} {:?} {:?}", p.uid, p.name, p.level, p.xp, p.move_evolution_uses, p.ie3_stats);
+        }
+    }
 }

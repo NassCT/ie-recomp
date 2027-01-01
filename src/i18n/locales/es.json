@@ -2101,6 +2101,7 @@
     "techNoMatch": "Ninguna supertécnica coincide con este filtro.",
     "techReset": "Restablecer",
     "techHint": "Cambia las 6 supertécnicas ya aprendidas en esta partida. Elige una ranura arriba para sustituirla o vaciarla.",
+    "techBack": "En este juego, una supertécnica vaciada que el jugador ya conoce a su nivel vuelve al cargar la partida. Es mejor sustituirla por otra.",
     "techUnknown": "Supertécnica #{{id}}",
     "noCartridge": "Prepara primero el juego: los nombres y niveles se leen del cartucho copiado. Hasta entonces solo se puede cambiar el dinero.",
     "closeGame": "Cierra el juego antes de editar una partida guardada: sobrescribiría los cambios.",

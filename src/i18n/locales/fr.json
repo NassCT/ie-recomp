@@ -2101,6 +2101,7 @@
     "techNoMatch": "Aucune supertechnique ne correspond à ce filtre.",
     "techReset": "Réinitialiser",
     "techHint": "Modifie les 6 supertechniques déjà apprises dans cette sauvegarde. Choisis un emplacement ci-dessus pour le remplacer ou le vider.",
+    "techBack": "Dans ce jeu, une technique vidée que le joueur connaît déjà à son niveau revient quand tu charges la partie. Remplace-la plutôt par une autre.",
     "techUnknown": "Supertechnique #{{id}}",
     "noCartridge": "Prépare d’abord le jeu : noms et niveaux sont lus dans la cartouche copiée. D’ici là, seul l’argent est modifiable.",
     "closeGame": "Ferme le jeu avant de modifier une sauvegarde : il écrirait par-dessus.",
