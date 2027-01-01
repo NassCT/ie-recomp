@@ -135,14 +135,20 @@ pub(crate) async fn install_mod(app: tauri::AppHandle, path: String, expected_co
         let doc = crate::mobile::read_document(&app, &path, 2 * 1024 * 1024 * 1024).await?;
         return blocking(move || {
             let (_guard, v, d) = reserve_edition_paths(Some(requested))?;
-            mods::install_for(&d.data, v, doc.path())
+            install_mod_from(&d, v, doc.path())
         }).await;
     }
     #[cfg(not(target_os = "android"))]
     { let _ = app; blocking(move || {
         let (_guard, v, d) = reserve_edition_paths(Some(requested))?;
-        mods::install_for(&d.data, v, std::path::Path::new(&path))
+        install_mod_from(&d, v, std::path::Path::new(&path))
     }).await }
+}
+
+fn install_mod_from(d: &paths::Paths, v: &cartridge::Version, from: &std::path::Path) -> Result<mods::Installed, String> {
+    mods::install_for_with(&d.data, v, from, |dir, name| {
+        if v.is_3ds() && mods::holds_only_values(dir) { super::editing::remake_3ds_mod(d, v, dir, name) } else { Ok(()) }
+    })
 }
 
 /// Exports the requested edition's mod as a verified patch, never a later edition's file.

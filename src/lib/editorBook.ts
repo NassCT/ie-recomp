@@ -35,7 +35,7 @@ export interface Book {
   scenePlayers?: Map<number, number[] | null>;
   /** What can be changed, and the largest values the tables keep. */
   can: Partial<Record<Kind, boolean>> & { techniqueNames: boolean };
-  most: { name: number; short: number; points: number; stat: number; curve: [number, number]; tp: number; shirt: number; shopItems: number };
+  most: { name: number; short: number; points: number; stat: number; curve: [number, number]; tp: number; shopItems: number };
 }
 
 export function bookOf(d: EditorData): Book {
@@ -45,7 +45,7 @@ export function bookOf(d: EditorData): Book {
     original: { players: d.game_players, teams: d.game_teams, techniques: d.game_techniques, matches: d.game_matches ?? [], items: d.game_items ?? [], shops: d.game_shops ?? [], rules: d.game_rules ?? [], formations: d.game_formations ?? [] },
     elsewhere: {}, formations: d.formations, spots: d.formation_spots ?? [], opponents: d.team_numbers ?? [], music: d.music_titles ?? [], curves: [],
     can: { players: true, teams: true, techniques: true, matches: true, items: true, shops: true, rules: true, formations: true, techniqueNames: false },
-    most: { name: 31, short: 31, points: 999, stat: 255, curve: [0, 5], tp: 999, shirt: 255, shopItems: 32 },
+    most: { name: 31, short: 31, points: 999, stat: 255, curve: [0, 5], tp: 999, shopItems: 32 },
   };
 }
 
@@ -85,7 +85,7 @@ export function bookOf3ds(d: Editor3dsData): Book {
       matches: matches.length > 0, items: items.length > 0, shops: shops.length > 0, rules: rules.length > 0, formations: formations.length > 0,
       techniqueNames: d.techniques_editable,
     },
-    most: { name: 27, short: 15, points: 255, stat: 255, curve: [1, 5], tp: 65535, shirt: 99, shopItems: 35 },
+    most: { name: 27, short: 15, points: 255, stat: 255, curve: [1, 5], tp: 65535, shopItems: 35 },
   };
 }
 /** What the save commands take: every record the mod changes or that was changed here (Rust drops those like the game). */
@@ -158,6 +158,25 @@ export function lineOf(places: readonly (readonly [number, number])[]): number[]
   return shirts.length === 11 && shirts.every((s, i) => s === i + 1) ? first.sort((a, b) => places[a][1] - places[b][1]) : first;
 }
 
+/** The shirts of a match, 1 to 16. In the three games the shirt is the place on the field (1: in goal): whoever wears a
+ *  higher one, or another player's, is not in the match. */
+export const SHIRTS = 16;
+
+/** The shirts a place can take: those its own team wears, and the free ones where nobody would be missed on the field. */
+export function shirtsFor(places: readonly (readonly [number, number])[], place: number): number[] {
+  const [, own] = places[place], others = new Set(places.map(([uid, shirt], i) => (uid && i !== place ? shirt : 0)));
+  const lost = own < 1 || own > SHIRTS || others.has(own);
+  return Array.from({ length: SHIRTS }, (_, i) => i + 1).filter((n) => n === own || others.has(n) || place > 10 || lost);
+}
+
+/** A player takes a shirt, and its place with it: whoever wears it changes places with them. */
+export function wearShirt(places: [number, number][], place: number, shirt: number): { places: [number, number][]; at: number } {
+  const own = places[place][1];
+  if (own === shirt) return { places, at: place };
+  const worn = places.findIndex(([uid, s], i) => uid && i !== place && s === shirt);
+  return worn < 0 ? { places: places.map((p, i) => (i === place ? [p[0], shirt] : p)), at: place } : { places: swapPlaces(places, place, worn), at: worn };
+}
+
 /** Two players change places; the shirt stays with the place. */
 export function swapPlaces(places: [number, number][], a: number, b: number): [number, number][] {
   return places.map(([uid, shirt], i) => (i === a ? [places[b][0], shirt] : i === b ? [places[a][0], shirt] : [uid, shirt]));
@@ -175,6 +194,7 @@ export function putPlayer(places: [number, number][], place: number, uid: number
   }
   const worn = new Set(places.map(([u, s], i) => (u && i !== place ? s : 0)));
   let shirt = uid ? places[place][1] : 0;
-  if (uid && (!shirt || worn.has(shirt))) for (shirt = 1; worn.has(shirt); shirt++);
+  if (uid && (!shirt || shirt > SHIRTS || worn.has(shirt))) for (shirt = 1; worn.has(shirt); shirt++);
+  if (shirt > SHIRTS) shirt = 0;
   return places.map((p, i) => (i === place ? [uid, shirt] : p));
 }

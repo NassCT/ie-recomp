@@ -788,6 +788,17 @@ fn set_translation_for_platform(root: &Path, v: &crate::cartridge::Version, id: 
     write_enabled_in(&ini, &enabled)
 }
 
+/// The names of the folders the editor writes this player's own changes in (`editor`, `editor-ie1`…).
+fn editor_id(id: &str) -> bool {
+    let id = id.to_lowercase(); // Windows and macOS take `Editor` for `editor`
+    id == crate::editor::MOD_ID || id.strip_prefix(crate::editor::MOD_ID).is_some_and(|rest| rest.starts_with('-'))
+}
+
+/// `id` holds this player's own changes: a mod received from someone else never takes its place.
+fn made_by_the_editor(mods: &Path, id: &str) -> bool {
+    editor_id(id) && mods.join(id).join("editor.json").is_file()
+}
+
 fn set_aside(mods: &Path, id: &str) -> Result<(), String> {
     let bin = mods.join(".deleted");
     std::fs::create_dir_all(&bin).map_err(|e| e.to_string())?;
@@ -816,10 +827,21 @@ pub fn install(root: &Path, from: &Path) -> Result<Installed, String> {
 
 /// Version-explicit [`install`] targeting `v` without depending on global `game::version()`.
 pub fn install_for(root: &Path, v: &crate::cartridge::Version, from: &Path) -> Result<Installed, String> {
-    install_for_platform(root, v, from, crate::native_mods::platform())
+    install_for_with(root, v, from, |_, _| Ok(()))
 }
 
+/// [`install_for`], with `finish` given the copy of the mod and its name before it takes its place: what it refuses
+/// is not installed, and nothing is replaced.
+pub fn install_for_with(root: &Path, v: &crate::cartridge::Version, from: &Path, finish: impl FnOnce(&Path, &str) -> Result<(), String>) -> Result<Installed, String> {
+    install_finished(root, v, from, crate::native_mods::platform(), finish)
+}
+
+#[cfg(test)]
 fn install_for_platform(root: &Path, v: &crate::cartridge::Version, from: &Path, os: &str) -> Result<Installed, String> {
+    install_finished(root, v, from, os, |_, _| Ok(()))
+}
+
+fn install_finished(root: &Path, v: &crate::cartridge::Version, from: &Path, os: &str, finish: impl FnOnce(&Path, &str) -> Result<(), String>) -> Result<Installed, String> {
     let file = from.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let dir = from.is_dir();
     if !dir && !is_zip(&file) {
@@ -867,9 +889,15 @@ fn install_for_platform(root: &Path, v: &crate::cartridge::Version, from: &Path,
         return Err(fail("mods.notAMod").into());
     }
     let mods = root.join("mods");
-    let target = mods.join(&id);
+    let mut id = id;
+    let mut target = mods.join(&id);
     if target.exists() && std::fs::canonicalize(&target).ok() == std::fs::canonicalize(from).ok() {
         return Err(fail("mods.alreadyThere").with("id", id).into());
+    }
+    // A folder may be the player's own copy of their changes, put back; a .zip comes from someone else.
+    if editor_id(&id) && (!dir || made_by_the_editor(&mods, &id)) {
+        id = format!("shared-{id}");
+        target = mods.join(&id);
     }
     std::fs::create_dir_all(&mods).map_err(|e| e.to_string())?;
     let tmp = mods.join(".copy");
@@ -898,6 +926,12 @@ fn install_for_platform(root: &Path, v: &crate::cartridge::Version, from: &Path,
         let _ = std::fs::remove_file(&tmp);
         return Err(error);
     }
+    let called = game::ini_get(&text, "mod", "name").filter(|n| !n.is_empty()).unwrap_or_else(|| id.clone());
+    if let Err(error) = finish(&tmp, &called) {
+        let _ = std::fs::remove_dir_all(&tmp);
+        let _ = std::fs::remove_file(&tmp);
+        return Err(error);
+    }
     let mut replaced = target.exists();
     if replaced {
         set_aside(&mods, &id)?;
@@ -910,7 +944,7 @@ fn install_for_platform(root: &Path, v: &crate::cartridge::Version, from: &Path,
     let (name, version) = (added.name.clone(), added.version.clone());
     let ini = game::ini_of(root, v);
     let mut enabled = enabled_in(&ini);
-    for old in all.iter().filter(|m| m.id != id && m.name == name && !newer_version(&m.version, &version)) {
+    for old in all.iter().filter(|m| m.id != id && m.name == name && !made_by_the_editor(&mods, &m.id) && !newer_version(&m.version, &version)) {
         set_aside(&mods, &old.id)?;
         replaced = true;
         if let Some(i) = enabled.iter().position(|e| *e == old.id) {
@@ -927,9 +961,26 @@ fn install_for_platform(root: &Path, v: &crate::cartridge::Version, from: &Path,
 
 // ---------- sharing a mod ----------
 
+/// After a save in the editor: its mod is enabled, or, with nothing changed any more (`count` 0), turned off and
+/// taken away when its folder holds only the editor's own two files.
+pub fn editor_saved(root: &Path, v: &crate::cartridge::Version, id: &str, count: usize) -> Result<(), String> {
+    set_enabled_for(root, v, id, count > 0)?;
+    let dir = root.join("mods").join(id);
+    if count == 0 && entries_of(&dir, false).iter().all(|n| n == "editor.json" || n == "mod.ini") {
+        std::fs::remove_dir_all(&dir).map_err(|e| String::from(fail("mods.removeFailed").with("id", id).detail(e)))?;
+    }
+    Ok(())
+}
+
+/// `dir` is an IE3 editor mod just received: its tables are still to be made from the cartridge here.
+pub fn holds_only_values(dir: &Path) -> bool {
+    dir.join("editor.json").is_file() && !dir.join("include").exists()
+}
+
 /// Writes the mod `id` as the one `.zip` to share, in a folder of its name. Nothing of the game goes in: a
 /// whole file of the game becomes a patch over the cartridge's (`game_file`), and what cannot be one is refused.
-/// A mod that is a .zip already is checked, then copied.
+/// A mod that is a .zip already is checked, then copied. The editor's mod is called "Editor" at everyone's:
+/// it leaves under the name the player gave the .zip.
 pub fn export(root: &Path, id: &str, to: &Path, mut game_file: impl FnMut(&str) -> Option<Vec<u8>>) -> Result<(), String> {
     use std::io::Write;
     let from = root.join("mods").join(id);
@@ -941,6 +992,11 @@ pub fn export(root: &Path, id: &str, to: &Path, mut game_file: impl FnMut(&str) 
     let zip = is_zip(id);
     let mut names = entries_of(&from, zip);
     names.sort();
+    // IE3's editor mod holds tables of the game, made from `editor.json`: only the changes leave, and the one who
+    // receives them makes the tables from their own cartridge (`holds_only_values`).
+    if !zip && from.join("editor.json").is_file() {
+        names.retain(|n| !n.replace('\\', "/").to_lowercase().starts_with("include/"));
+    }
     let mut patched: Vec<(String, Vec<u8>)> = Vec::new();
     for name in &names {
         let at = name.replace('\\', "/");
@@ -954,6 +1010,10 @@ pub fn export(root: &Path, id: &str, to: &Path, mut game_file: impl FnMut(&str) 
         let mine = std::fs::read(from.join(name)).map_err(|e| failed(e.to_string()))?;
         patched.push((name.clone(), crate::editor::bps(&base, &mine)));
     }
+    let called = to
+        .file_stem()
+        .map(|s| folder_name(&s.to_string_lossy()).replace(char::is_control, " "))
+        .filter(|s| made_by_the_editor(&root.join("mods"), id) && valid_id(s) && !editor_id(s));
     let tmp = to.with_extension("zip.part");
     let write = || -> Result<(), String> {
         if zip {
@@ -972,7 +1032,11 @@ pub fn export(root: &Path, id: &str, to: &Path, mut game_file: impl FnMut(&str) 
                 None => std::fs::read(from.join(name)).map_err(|e| e.to_string())?,
             };
             let suffix = if patch.is_some() { ".bps" } else { "" };
-            out.start_file(format!("{id}/{name}{suffix}"), options).map_err(|e| e.to_string())?;
+            let bytes = match &called {
+                Some(called) if name == "mod.ini" => game::ini_set(&ini_text(&bytes), "mod", "name", called).into_bytes(),
+                _ => bytes,
+            };
+            out.start_file(format!("{}/{name}{suffix}", called.as_deref().unwrap_or(id)), options).map_err(|e| e.to_string())?;
             out.write_all(&bytes).map_err(|e| e.to_string())?;
         }
         out.finish().map_err(|e| e.to_string())?.flush().map_err(|e| e.to_string())
@@ -1682,6 +1746,71 @@ mod tests {
         assert_eq!(install(&r, &to).unwrap().name, "Mine");
         export(&r, "Mine.zip", &r.join("again.zip"), |_| None).unwrap();
         assert_eq!(code_of(&export(&r, "../x", &to, |_| None).unwrap_err()).as_deref(), Some("mods.notInFolder"));
+        std::fs::remove_dir_all(&r).unwrap();
+    }
+
+    /// Every change undone, the editor's mod goes; a file the player put in it stays.
+    #[test]
+    fn an_editor_mod_with_no_change_goes() {
+        let r = root("editor-empty");
+        let v = game::version();
+        let make = || {
+            folder_mod(&r, "editor", "[mod]\nname = Editor\n");
+            std::fs::write(r.join("mods/editor/editor.json"), "{}").unwrap();
+            std::fs::create_dir_all(r.join("mods/editor/files/data_iz")).unwrap();
+        };
+        make();
+        editor_saved(&r, v, "editor", 1).unwrap();
+        assert_eq!(enabled_list(&r), ["editor"]);
+        editor_saved(&r, v, "editor", 0).unwrap();
+        assert!(enabled_list(&r).is_empty() && !r.join("mods/editor").exists());
+        make();
+        std::fs::write(r.join("mods/editor/files/data_iz/mine.bps"), "x").unwrap();
+        editor_saved(&r, v, "editor", 0).unwrap();
+        assert!(r.join("mods/editor/files/data_iz/mine.bps").is_file());
+        std::fs::remove_dir_all(&r).unwrap();
+    }
+
+    /// Someone else's editor mod is added beside the player's own changes, under the name given to its .zip.
+    #[test]
+    fn a_shared_editor_mod_leaves_my_own() {
+        let r = root("shared-editor");
+        let me = r.join("me");
+        for (at, what) in [(&r, "theirs"), (&me, "mine")] {
+            folder_mod(at, "editor", "[mod]\nname = Editor\nversion = 1\n");
+            std::fs::write(at.join("mods/editor/editor.json"), what).unwrap();
+        }
+        set_enabled(&me, "editor", true).unwrap();
+        let mine = || std::fs::read_to_string(me.join("mods/editor/editor.json")).unwrap();
+
+        export(&r, "editor", &r.join("Flash team.zip"), |_| None).unwrap();
+        let a = install(&me, &r.join("Flash team.zip")).unwrap();
+        assert_eq!((a.id.as_str(), a.name.as_str(), a.replaced), ("Flash team.zip", "Flash team", false));
+        // Left under its own name, or given as a folder.
+        export(&r, "editor", &r.join("editor.zip"), |_| None).unwrap();
+        let b = install(&me, &r.join("editor.zip")).unwrap();
+        assert_eq!((b.id.as_str(), b.name.as_str(), b.replaced), ("editor.zip", "Editor", false));
+        let c = install(&me, &r.join("mods/editor")).unwrap();
+        assert_eq!((c.id.as_str(), c.replaced), ("shared-editor", true)); // in place of editor.zip
+        assert_eq!(mine(), "mine");
+        // IE3's .zip, unpacked: never this player's own mod, whatever its letters; refused, it replaces nothing.
+        let ie3 = crate::cartridge::version_of("AXGP").unwrap();
+        folder_mod(&me, "editor-ie3ogre", "[mod]\nname = Editor\ngame = AXGP\n");
+        std::fs::write(me.join("mods/editor-ie3ogre/editor.json"), "mine").unwrap();
+        folder_mod(&r, "editor-ie3ogre", "[mod]\nname = Editor\ngame = AXGP\n");
+        std::fs::write(r.join("mods/editor-ie3ogre/editor.json"), "theirs").unwrap();
+        std::fs::create_dir_all(r.join("mods/editor-ie3ogre/include")).unwrap();
+        std::fs::write(r.join("mods/editor-ie3ogre/include/unitbase.dat"), "the game's").unwrap();
+        let zip = r.join("Editor-ie3ogre.zip");
+        export(&r, "editor-ie3ogre", &zip, |_| None).unwrap();
+        assert!(install_for_with(&me, ie3, &zip, |dir, name| {
+            assert!(holds_only_values(dir) && name == "Editor");
+            Err("no".into())
+        }).is_err());
+        assert!(!me.join("mods/shared-Editor-ie3ogre").exists() && !me.join("mods/.copy").exists());
+        assert_eq!(install_for(&me, ie3, &zip).unwrap().id, "shared-Editor-ie3ogre");
+        assert_eq!(std::fs::read_to_string(me.join("mods/editor-ie3ogre/editor.json")).unwrap(), "mine");
+        assert!(enabled_list(&me).contains(&"editor".to_string()));
         std::fs::remove_dir_all(&r).unwrap();
     }
 

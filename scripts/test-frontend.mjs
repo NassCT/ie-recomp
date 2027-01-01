@@ -5033,6 +5033,22 @@ describe("src/lib/editorBook.ts: one editor for the three games (roadmap 4.3.b, 
     const hole = places.map((p, i) => (i === 3 ? [0, 0] : p));
     const filled = putPlayer(hole, 3, 1);
     assert.deepEqual([filled[3], filled[0]], [[1, 11], [0, 0]], "the shirt goes along to an empty place");
+    const full = Array.from({ length: 18 }, (_, i) => [i + 1, i < 16 ? i + 1 : 0]);
+    assert.deepEqual(putPlayer(full, 17, 99)[17], [99, 0], "no seventeenth shirt");
+  });
+
+  test("a shirt is a place: taking one worn swaps the two players, and a lost one is repaired", () => {
+    const { shirtsFor, wearShirt } = editorBook;
+    const places = Array.from({ length: 16 }, (_, i) => (i < 14 ? [i + 1, i + 1] : [0, 0]));
+    assert.deepEqual(shirtsFor(places, 0), places.slice(0, 14).map(([, s]) => s), "a starter leaves no hole on the field");
+    assert.equal(shirtsFor(places, 12).length, 16);
+    const { places: now, at } = wearShirt(places, 0, 12);
+    assert.deepEqual([now[0], now[11], at], [[12, 1], [1, 12], 11]);
+    assert.deepEqual(wearShirt(places, 12, 16).places[12], [13, 16]);
+    assert.equal(wearShirt(places, 3, 4).places, places);
+    const lost = places.map((p, i) => (i === 2 ? [3, 51] : i === 4 ? [5, 1] : p));
+    assert.deepEqual([shirtsFor(lost, 2).includes(3), shirtsFor(lost, 4).includes(5), shirtsFor(lost, 2).includes(51)], [true, true, false]);
+    assert.deepEqual(wearShirt(lost, 2, 3).places[2], [3, 3]);
   });
 
   test("My changes names only what differs", () => {

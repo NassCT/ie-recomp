@@ -196,6 +196,19 @@ fn open_3ds_dump_in(d: &paths::Paths, v: &cartridge::Version) -> Result<cartridg
     cartridge_3ds::RomFs3ds::open(&dump).map_err(|e| fail("fs.readFailed").with("path", dump.display()).detail(e).into())
 }
 
+/// Makes the tables of an IE3 editor mod received from someone else, from this player's cartridge and the
+/// changes of its `editor.json`. It keeps the name it came with.
+pub(crate) fn remake_3ds_mod(d: &paths::Paths, v: &cartridge::Version, dir: &std::path::Path, name: &str) -> Result<(), String> {
+    let mut romfs = open_3ds_dump_in(d, v)?;
+    let b123 = cartridge_3ds::B123Index::open(&mut romfs).ok().flatten().ok_or_else(|| fail("editor.ie3Tables"))?;
+    let units = editor_3ds::Units::read(&b123, &mut romfs).ok_or_else(|| fail("editor.ie3Tables"))?;
+    editor_3ds::write_mod(&units, v.code, dir, &editor_3ds::received_edits(dir)?)?;
+    editor_3ds::write_name_pictures(&units, &b123, &mut romfs, dir, &editor_3ds::read_edits(dir))?;
+    let ini = dir.join("mod.ini");
+    let text = std::fs::read_to_string(&ini).unwrap_or_default();
+    editor_3ds::write_file(&ini, game::ini_set(&text, "mod", "name", name).as_bytes())
+}
+
 /// Saves the IE3 editor's changes in its mod (`mods/editor-<stem>/`) and enables it, or turns it
 /// off when nothing is changed any more; returns how many records it changes. `lang`: the
 /// language of the players' names sent, `text_lang` that of the techniques' and teams' names (the
@@ -218,7 +231,7 @@ pub(crate) async fn editor_3ds_save(lang: String, players: Vec<editor_3ds::Playe
         let count = editor_3ds::write_mod(&units, v.code, &dir, &edits)?;
         // the names some screens show as pictures are drawn into them too (name_pictures.rs)
         editor_3ds::write_name_pictures(&units, &b123, &mut romfs, &dir, &editor_3ds::read_edits(&dir))?;
-        mods::set_enabled_for(&r, v, &id, count > 0)?;
+        mods::editor_saved(&r, v, &id, count)?;
         Ok(count)
     })
     .await

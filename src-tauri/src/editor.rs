@@ -1434,8 +1434,33 @@ pub fn save_for(cartridge: &Path, root: &Path, version: &crate::cartridge::Versi
     let id = game.mod_id();
     let dir = root.join("mods").join(id);
     let count = write_mod_as(&game, &dir, edits, rows)?;
-    crate::mods::set_enabled_for(root, version, id, count > 0)?;
+    let mut nds = std::fs::File::open(cartridge).ok().and_then(|f| NdsFile::from_reader(f).ok()).ok_or_else(|| fail("editor.noCartridge"))?;
+    write_name_pictures(&game, &dir, |path| nds.read_file(path).ok().flatten())?;
+    crate::mods::editor_saved(root, version, id, count)?;
     Ok(count)
+}
+
+/// Draws the new names of the teams that the mod in `dir` renames into the pictures some screens show in place of
+/// text (name_pictures.rs): always patches, as these files are no tables.
+fn write_name_pictures(game: &Tables, dir: &Path, mut file: impl FnMut(&str) -> Option<Vec<u8>>) -> Result<(), String> {
+    let lang = game.logic_dir().rsplit('/').next().unwrap_or_default();
+    let names: Vec<(u16, String, String)> = read_edits(dir).teams.into_iter().filter_map(|t| {
+        let old = game.team(t.id);
+        (old.name != t.name).then(|| (u16_at(&game.team, t.id as usize * TEAM + 0x20), t.name, old.name))
+    }).collect();
+    let pictures = dir.join("files/data_iz/pic2d/team");
+    if pictures.exists() {
+        std::fs::remove_dir_all(&pictures).map_err(|e| String::from(fail("fs.writeFailed").with("path", pictures.display()).detail(e)))?;
+    }
+    if names.is_empty() {
+        return Ok(());
+    }
+    for (path, before, after) in crate::name_pictures::ds_teams(&names, lang, |path| file(&format!("data_iz/{path}"))) {
+        let path = dir.join("files/data_iz").join(format!("{path}.bps"));
+        let folder = path.parent().unwrap_or(dir);
+        std::fs::create_dir_all(folder).and_then(|()| std::fs::write(&path, bps(&before, &after))).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)))?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -1488,7 +1513,7 @@ pub fn write_mod_as(game: &Tables, dir: &Path, mut edits: Edits, rows: bool) -> 
     });
     edits.techniques.retain(|t| now.command[t.id as usize * COMMAND..][..COMMAND] != game.command[t.id as usize * COMMAND..][..COMMAND]);
     write_changes(game, &now, dir, rows)?;
-    let write = |path: &Path, bytes: &[u8]| std::fs::write(path, bytes).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)));
+    let write = |path: &Path, bytes: &[u8]| std::fs::create_dir_all(dir).and_then(|()| std::fs::write(path, bytes)).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)));
     let count = edits.players.len() + edits.techniques.len() + edits.teams.len() + edits.matches.len() + edits.items.len() + edits.shops.len() + edits.rules.len() + edits.formations.len();
     // IE2 French versions share their tables; each IE1 language cartridge has its own mod.
     let games = game.mod_games();
@@ -2107,6 +2132,34 @@ pub(crate) mod tests {
 
     /// With a real cartridge: IE_TEST_ROM=…/ie2.nds cargo test --lib editor -- --ignored (an IE1
     /// cartridge, YEEF, too: `real_ie1`).
+
+    /// The editor's mod, and the cartridge's tables as it leaves them, to see a change in the real game:
+    /// IE_ROM=….nds IE_OUT=folder IE_EDIT='{"players":[{"id":1,"short":"Abc"}]}' cargo test --lib edits_the_game -- --ignored --nocapture
+    /// A record takes what is not said from the game. Without IE_EDIT, IE_OUT is the file where the game's data goes.
+    #[test]
+    #[ignore]
+    fn edits_the_game() {
+        let get = |name| std::env::var(name).ok();
+        let (Some(rom), Some(out)) = (get("IE_ROM"), get("IE_OUT")) else { return };
+        let mut nds = NdsFile::open(Path::new(&rom)).unwrap();
+        let game = Tables::from_nds(&mut nds).unwrap();
+        let data = serde_json::to_value(data_of(&game, &Edits::default()).unwrap()).unwrap();
+        let Some(edit) = get("IE_EDIT") else { return std::fs::write(out, data.to_string()).unwrap() };
+        let mut edit: serde_json::Value = serde_json::from_str(&edit).unwrap();
+        for (kind, records) in edit.as_object_mut().unwrap() {
+            let all = data[if kind == "formations" { "formation_places" } else { kind.as_str() }].as_array().unwrap();
+            for record in records.as_array_mut().unwrap() {
+                let mut whole = all.iter().find(|r| r["id"] == record["id"]).unwrap_or_else(|| panic!("{kind} {}", record["id"])).clone();
+                println!("{kind} before {whole}");
+                whole.as_object_mut().unwrap().extend(record.as_object().unwrap().clone());
+                *record = whole;
+            }
+        }
+        let edits: Edits = serde_json::from_value(edit).unwrap();
+        println!("{} changes", write_mod(&game, Path::new(&out), edits).unwrap());
+        write_name_pictures(&game, Path::new(&out), |path| nds.read_file(path).unwrap()).unwrap();
+    }
+
     #[test]
     #[ignore]
     fn real_cartridge() {

@@ -387,8 +387,14 @@ pub struct Units {
     pub play: Play,
 }
 
-/// The archive path of a language's table ("": the one of every language).
+/// Edited tables that the game reads in `inazuma3_ogre` on the six cartridges. Lightning Bolt and Bomb Blast also hold
+/// them in `inazuma3`, the same byte for byte, and never open that copy (seen in the reads of a match of Lightning
+/// Bolt: of the two copies of a table, it is the one of `inazuma3` only when they differ).
+const SHARED: [&str; 5] = ["command.dat", "command.STR", "gamerule.dat", "fmt.pkb", "HeadhuntData.dat"];
+
+/// The archive path of a language's table ("": the one of every language), where the game reads it.
 pub fn table_path(lang: &str, tree: &str, name: &str) -> String {
+    let tree = if SHARED.contains(&name) { "inazuma3_ogre" } else { tree };
     if lang.is_empty() {
         return format!("{tree}/data_iz/logic/{name}");
     }
@@ -1078,6 +1084,17 @@ pub fn read_edits(dir: &Path) -> Edits {
     std::fs::read(dir.join("editor.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
 }
 
+/// The changes of a mod someone else made: a file that is damaged, or larger than the editor ever writes, is refused.
+pub fn received_edits(dir: &Path) -> Result<Edits, String> {
+    const MAX: u64 = 8 << 20;
+    let path = dir.join("editor.json");
+    let damaged = || String::from(fail("mods.zipDamaged").with("file", "editor.json"));
+    if std::fs::metadata(&path).map_or(true, |m| m.len() > MAX) {
+        return Err(damaged());
+    }
+    std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).ok_or_else(damaged)
+}
+
 /// Writes `bytes` at `path`, its folder made first.
 pub(crate) fn write_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(parent) = path.parent() {
@@ -1137,7 +1154,7 @@ pub fn write_mod(units: &Units, code: &str, dir: &Path, edits: &Edits) -> Result
     write_file(
         &dir.join("mod.ini"),
         format!(
-            "[mod]\nname = Editor\nversion = 1\nauthor = \ngame = {code}\ndescription = Changed in the launcher's editor: {} players, {} techniques, {} teams, {others} items, shops, formations, matches and rules. Made from your own cartridge: not for sharing.\n",
+            "[mod]\nname = Editor\nversion = 1\nauthor = \ngame = {code}\ndescription = Changed in the launcher's editor: {} players, {} techniques, {} teams, {others} items, shops, formations, matches and rules. Made from your own cartridge: to share it, use « Export » on the Mods page.\n",
             players.len(),
             techniques.len(),
             teams.len()
@@ -1189,7 +1206,7 @@ pub fn name_picture_jobs(units: &Units, edits: &Edits) -> Vec<(String, name_pict
 pub fn write_name_pictures<R: Read + Seek>(units: &Units, b123: &B123Index, romfs: &mut RomFs3ds<R>, dir: &Path, edits: &Edits) -> Result<usize, String> {
     for lang in ie3_lang_order(None) {
         for folder in name_pictures::FOLDERS {
-            let _ = std::fs::remove_dir_all(dir.join("include").join(format!("{lang}/{}/data_iz/a_data_replace/{folder}", units.tree)));
+            let _ = std::fs::remove_dir_all(dir.join("include").join(name_pictures::Kind::folder(lang, folder)));
         }
     }
     let mut fonts: BTreeMap<&'static str, Option<name_pictures::Font>> = BTreeMap::new();
@@ -1197,9 +1214,13 @@ pub fn write_name_pictures<R: Read + Seek>(units: &Units, b123: &B123Index, romf
     for (lang, kind, n, new, old) in name_picture_jobs(units, edits) {
         let font = fonts.entry(kind.font()).or_insert_with(|| read_b123_table(b123, romfs, &format!("font/{}.bcfnt", kind.font())).and_then(|b| name_pictures::Font::parse(&b)));
         let Some(font) = font.as_ref() else { continue };
-        let path = kind.path(&lang, units.tree, n);
+        let path = kind.path(&lang, n);
         let Some(picture) = read_b123_table(b123, romfs, &path) else { continue };
-        if let Some(drawn) = name_pictures::render(&picture, kind, font, &new, &old) {
+        let drawn = match kind {
+            name_pictures::Kind::Title => read_b123_table(b123, romfs, &kind.path(&lang, name_pictures::NOBODY)),
+            _ => name_pictures::render(&picture, kind, font, &new, &old),
+        };
+        if let Some(drawn) = drawn {
             write_file(&dir.join("include").join(&path), &drawn)?;
             count += 1;
         }
@@ -1729,6 +1750,14 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// Lightning Bolt and Bomb Blast read some tables in the tree of Team Ogre Attacks!.
+    #[test]
+    fn a_table_is_where_the_game_reads_it() {
+        assert_eq!(table_path("fr", "inazuma3", "command.dat"), "fr/inazuma3_ogre/data_iz/logic/command.dat");
+        assert_eq!(table_path("", "inazuma3", "fmt.pkb"), "inazuma3_ogre/data_iz/logic/fmt.pkb");
+        assert_eq!(table_path("fr", "inazuma3", "team.pkb"), "fr/inazuma3/data_iz/logic/team.pkb");
+    }
+
     /// Renamed techniques and teams get their name pictures drawn in the mod (in the language of
     /// the name only); a later save without the names removes them.
     #[test]
@@ -1748,7 +1777,7 @@ mod tests {
         let paths: Vec<(Kind, u16)> = vec![(Kind::Technique, 1), (Kind::TechniqueGrey, 1), (Kind::Vs, 2), (Kind::Score, 2), (Kind::Penalty, 2)];
         let mut entries: Vec<(String, Vec<u8>)> = vec![("font/FONT8.bcfnt".into(), font.clone()), ("font/FONT12.bcfnt".into(), font.clone())];
         for (k, n) in &paths {
-            entries.push((k.path("en", "inazuma3_ogre", *n), if *n == 1 { tech.clone() } else { team.clone() }));
+            entries.push((k.path("en", *n), if *n == 1 { tech.clone() } else { team.clone() }));
         }
         let refs: Vec<(&str, &[u8])> = entries.iter().map(|(p, b)| (p.as_str(), b.as_slice())).collect();
         let b123 = synthetic_b123(&refs);
@@ -1762,15 +1791,15 @@ mod tests {
             ..Default::default()
         };
         let jobs = name_picture_jobs(&u, &edits);
-        assert_eq!(jobs.iter().filter(|j| j.0 == "en").count(), 5, "a name typed back as the game's draws nothing");
+        assert_eq!(jobs.iter().filter(|j| j.0 == "en").count(), 2 + 6, "a name typed back as the game's draws nothing");
         assert_eq!(jobs.iter().find(|j| j.1 == Kind::Vs).map(|j| (j.2, j.4.as_str())), Some((2, "Kirkwood")), "team pictures go by the team's number");
-        // the French pictures are not in this cartridge: skipped
+        // the French pictures and three of the team's are not in this cartridge: skipped
         assert_eq!(write_name_pictures(&u, &index, &mut romfs, &dir, &edits).unwrap(), 5);
         for (k, n) in &paths {
-            let drawn = std::fs::read(dir.join("include").join(k.path("en", "inazuma3_ogre", *n))).unwrap();
+            let drawn = std::fs::read(dir.join("include").join(k.path("en", *n))).unwrap();
             assert_eq!(drawn.len(), if *n == 1 { tech.len() } else { team.len() });
         }
-        assert_ne!(std::fs::read(dir.join("include").join(Kind::Technique.path("en", "inazuma3_ogre", 1))).unwrap(), tech);
+        assert_ne!(std::fs::read(dir.join("include").join(Kind::Technique.path("en", 1))).unwrap(), tech);
         assert_eq!(write_name_pictures(&u, &index, &mut romfs, &dir, &Edits::default()).unwrap(), 0);
         assert!(!dir.join("include/en/inazuma3_ogre/data_iz/a_data_replace/command_technique").exists());
         let _ = std::fs::remove_dir_all(&dir);
@@ -1794,6 +1823,41 @@ mod tests {
             stat_byte(rec[STAT_STAGES[1]])
         };
         assert_eq!([stage_of(1, 3), stage_of(2, 5), stage_of(2, 2), stage_of(3, 5), stage_of(9, 2)], [0, 3, 2, 5, 0]);
+    }
+
+    /// The editor's mod, to see a change in the real game: IE3_ROM=….3ds IE_OUT=folder
+    /// IE_EDIT='{"players":[{"id":1,"short":"Abc"}]}' cargo test --lib edits_ie3 -- --ignored --nocapture
+    /// A record takes what is not said from the game. Without IE_EDIT, IE_OUT is the file where the game's data goes.
+    #[test]
+    #[ignore]
+    fn edits_ie3() {
+        let get = |name| std::env::var(name).ok();
+        let (Some(rom), Some(out)) = (get("IE3_ROM"), get("IE_OUT")) else { return };
+        let mut romfs = RomFs3ds::open(std::path::Path::new(&rom)).unwrap();
+        let lang = get("IE_LANG").unwrap_or("fr".into());
+        let d = read(&mut romfs, Some(&lang), &Edits::default()).unwrap().unwrap();
+        let text_lang = d.text_lang.clone();
+        let data = serde_json::to_value(d).unwrap();
+        let Some(edit) = get("IE_EDIT") else { return std::fs::write(out, data.to_string()).unwrap() };
+        let mut edit: serde_json::Value = serde_json::from_str(&edit).unwrap();
+        for (kind, records) in edit.as_object_mut().unwrap() {
+            let all = data[if kind == "formations" { "formation_places" } else { kind.as_str() }].as_array().unwrap();
+            for record in records.as_array_mut().unwrap() {
+                let mut whole = all.iter().find(|r| r["id"] == record["id"]).unwrap_or_else(|| panic!("{kind} {}", record["id"])).clone();
+                whole.as_object_mut().unwrap().extend(record.as_object().unwrap().clone());
+                *record = whole;
+            }
+        }
+        fn sent<T: serde::de::DeserializeOwned>(edit: &serde_json::Value, kind: &str) -> Option<Vec<T>> {
+            edit.get(kind).map(|v| serde_json::from_value(v.clone()).unwrap())
+        }
+        let b123 = B123Index::open(&mut romfs).unwrap().unwrap();
+        let (u, dir) = (Units::read(&b123, &mut romfs).unwrap(), std::path::Path::new(&out));
+        let mut edits = u.edits_from_all(&Edits::default(), &lang, &text_lang, &sent(&edit, "players").unwrap_or_default(), sent(&edit, "techniques").as_deref(), sent(&edit, "teams").as_deref()).unwrap();
+        edits.play.take(crate::editor_3ds_tables::Sent { items: sent(&edit, "items"), shops: sent(&edit, "shops"), formations: sent(&edit, "formations"), matches: sent(&edit, "matches"), rules: sent(&edit, "rules") });
+        let code = romfs.product_code().rsplit('-').next().unwrap().to_string();
+        println!("{} changes", write_mod(&u, &code, dir, &edits).unwrap());
+        write_name_pictures(&u, &b123, &mut romfs, dir, &read_edits(dir)).unwrap();
     }
 
     #[test]

@@ -139,6 +139,33 @@ pub fn rom_file<'a>(rom: &'a [u8], path: &str) -> Option<&'a [u8]> {
     rom.get(start..end)
 }
 
+/// `d` as LZ10 (`lz10` reads it back).
+pub fn to_lz10(d: &[u8]) -> Vec<u8> {
+    let mut out = ((d.len() as u32) << 8 | 0x10).to_le_bytes().to_vec();
+    let mut at = 0;
+    while at < d.len() {
+        let flags = out.len();
+        out.push(0);
+        for bit in 0..8 {
+            if at >= d.len() {
+                break;
+            }
+            // The nearest of the longest: a distance of 1 is one the DS's own routine cannot copy to video memory.
+            let most = (d.len() - at).min(18);
+            let best = (2..=at.min(4096)).map(|dist| ((0..most).take_while(|&k| d[at + k] == d[at + k - dist]).count(), dist)).fold((0, 0), |a, b| if b.0 > a.0 { b } else { a });
+            if best.0 >= 3 {
+                out[flags] |= 0x80 >> bit;
+                out.extend([((best.0 - 3) << 4 | (best.1 - 1) >> 8) as u8, (best.1 - 1) as u8]);
+                at += best.0;
+            } else {
+                out.push(d[at]);
+                at += 1;
+            }
+        }
+    }
+    out
+}
+
 /// Upper bound for decompressed DS art blobs (256x192 ending stills are well under 1 MiB).
 const MAX_LZ10_OUT: usize = 4 * 1024 * 1024;
 
@@ -876,6 +903,9 @@ pub(crate) mod tests {
         let d = [0x10, 9, 0, 0, 0b0001_0000, b'a', b'b', b'c', 0x30, 0x02];
         assert_eq!(lz10(&d).unwrap(), b"abcabcabc");
         assert!(lz10(b"xyz").is_none());
+        for d in [vec![], vec![7; 100], (0..=255).collect(), b"abcabcabcabcabcabcabcabcabcabcabcx".to_vec()] {
+            assert_eq!(lz10(&to_lz10(&d)).unwrap(), d);
+        }
     }
 
     #[test]
