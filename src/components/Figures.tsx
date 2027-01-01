@@ -1,26 +1,32 @@
-// Players in 3D, side by side: they turn together, with the mouse, the arrows or a controller.
+// Players in 3D, side by side, doing a movement of the game: they turn together, with the mouse, the arrows or a controller.
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { stage, type Figure } from "../lib/figure";
 import { motionReduced } from "../lib/accessibility";
 import { clampFigureZoom, FIGURE_ZOOM_STEP, FigureGesture, MAX_FIGURE_ZOOM, MIN_FIGURE_ZOOM } from "../lib/figureGesture";
 
-/** The models stand turned to their side; this one shows them almost from the front. */
-const FRONT = -Math.PI / 2 - 0.35;
+/** Their movements are made facing us; seen a little from the side. */
+const FRONT = 0.5;
 const STEP = Math.PI / 12;
 /** The graphics card may drop a drawing: it is made again, but not for ever. */
 const TRIES = 4;
+/** The games show 30 pictures a second; waiting, a slow movement, is as smooth with 20. */
+const tick = (motion = 0) => 1000 / (motion ? 30 : 20) - 4;
+/** Nobody at the mouse, the keys or the controller for this long: the player stops too, and the launcher rests. */
+const REST = 30_000;
 
-export function Figures({ figures, labels, title, zoomable = false }: { figures: Figure[]; labels: string[]; title: string; zoomable?: boolean }) {
+export function Figures({ figures, labels, title, zoomable = false, motion }: { figures: Figure[]; labels: string[]; title: string; zoomable?: boolean; /** the movement asked for; else they wait, or stay still with less motion */ motion?: number }) {
   const { t } = useTranslation();
   const canZoom = zoomable && figures.length === 1;
   const place = useRef<HTMLDivElement>(null), on = useRef<ReturnType<typeof stage>>(null);
   const angle = useRef(FRONT), zoom = useRef(1), interacted = useRef(false);
+  const doing = useRef({ motion, since: 0 }), now = useRef(0);
   const gesture = useRef(new FigureGesture(canZoom));
   const [tries, setTries] = useState(0);
   const [zoomPercent, setZoomPercent] = useState(100);
+  const resume = useRef(() => {});
   const draw = () => {
-    try { on.current?.draw(angle.current, zoom.current); } catch { setTries(TRIES); return; }
+    try { on.current?.draw(angle.current, zoom.current, doing.current.motion, now.current); } catch { setTries(TRIES); return; }
     const degrees = Math.round(((angle.current - FRONT) * 180) / Math.PI) % 360;
     place.current?.setAttribute("aria-valuenow", String((degrees + 360) % 360));
   };
@@ -36,21 +42,30 @@ export function Figures({ figures, labels, title, zoomable = false }: { figures:
     try { s.show(figures); } catch { on.current = null; s.end(); canvas.remove(); setTries(TRIES); return; }
     const lost = () => setTries((n) => n + 1);
     canvas.addEventListener("webglcontextlost", lost);
-    // They come with one turn, then stay still.
-    let frame = 0;
+    // They come with one turn, then go on with their movement, as long as the window is used.
+    let frame = 0, last = 0, used = performance.now();
     const start = performance.now(), long = motionReduced() ? 0 : 900;
-    const come = (now: number) => {
-      if (interacted.current) { draw(); return; }
-      const left = long && !motionReduced() ? Math.min(1, Math.max(0, 1 - (now - start) / long)) : 0;
-      angle.current = FRONT - Math.PI * 2 * left ** 3;
-      draw();
-      if (left > 0) frame = requestAnimationFrame(come);
+    const step = (time: number) => {
+      const still = motionReduced() && doing.current.motion === undefined, left = long && !still ? Math.max(0, 1 - Math.max(0, time - start) / long) : 0;
+      if (time - last >= tick(left > 0 ? 1 : doing.current.motion)) {
+        last = time;
+        doing.current.since ||= time;
+        now.current = still ? 0 : (time - doing.current.since) / 1000;
+        if (!interacted.current) angle.current = FRONT - Math.PI * 2 * left ** 3;
+        draw();
+      }
+      frame = (still || !document.hasFocus() || time - used > REST) && left <= 0 ? 0 : requestAnimationFrame(step);
     };
-    frame = requestAnimationFrame(come);
+    const go = () => { used = performance.now(); if (!frame) frame = requestAnimationFrame(step); };
+    resume.current = go;
+    go();
+    const wakes = ["focus", "pointermove", "keydown", "focusin"];
+    wakes.forEach((w) => window.addEventListener(w, go));
     const watch = new ResizeObserver(draw);
     watch.observe(canvas);
-    return () => { cancelAnimationFrame(frame); watch.disconnect(); canvas.removeEventListener("webglcontextlost", lost); gesture.current.clear(); on.current = null; s.end(); canvas.remove(); };
+    return () => { cancelAnimationFrame(frame); wakes.forEach((w) => window.removeEventListener(w, go)); resume.current = () => {}; watch.disconnect(); canvas.removeEventListener("webglcontextlost", lost); gesture.current.clear(); on.current = null; s.end(); canvas.remove(); };
   }, [figures, tries]);
+  useEffect(() => { doing.current = { motion, since: 0 }; resume.current(); }, [motion]);
   const turn = (by: number) => { interacted.current = true; angle.current += by; draw(); };
   const magnify = (value: number) => {
     if (!canZoom) return;

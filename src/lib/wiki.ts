@@ -272,9 +272,19 @@ export function itemBonuses(detail: WorldItemDetail | undefined): { index: numbe
 }
 
 /** The real cartridge icon, if this item has a decoded image. */
-export function itemPicture(world: World, id: number): string | undefined {
+export function itemPicture(world: Pick<World, "itemArt">, id: number): string | undefined {
   const number = world.itemArt?.byItem[id];
   return number === undefined ? undefined : world.itemArt?.images[number];
+}
+
+/** The game's own sign of each kind of technique: the picture of its manuals. */
+export function manualSigns(w: Pick<World, "items" | "itemArt" | "techniques">): Record<string, string> {
+  const kinds = new Map(w.techniques.map((m) => [m.id, m.kind])), out: Record<string, string> = {};
+  for (const i of w.items) {
+    const kind = i.kind === "manual" ? kinds.get(i.value) : undefined, picture = kind && !out[kind] && itemPicture(w, i.id);
+    if (kind && picture) out[kind] = picture;
+  }
+  return out;
 }
 
 /** The items the wiki lists: a record in no chest and no shop, under the name of one that is, is a spare of the game. */

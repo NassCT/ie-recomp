@@ -1,8 +1,7 @@
 // A technique in the list: a picture of its own scene, its name, its element and its kind, what it is worth.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ElementIcon, moveIcons } from "../../components/game";
-import { Icon } from "../../icons/Icon";
+import { ElementIcon, KindIcon } from "../../components/game";
 import type { WorldMove } from "../../data/types";
 import { askStill, stillOf } from "../../lib/stills";
 import { castOf, moveBadge, powerOf, type MoveLine } from "../../lib/wiki";
@@ -26,7 +25,7 @@ function MoveStill({ move }: { move: WorldMove }) {
     }, 150);
     return () => { clearTimeout(wait); forget(); };
   }, [version, world, index, move]);
-  return <span className="mvt-still">{still ? <img src={still.url} alt="" draggable={false} /> : <Icon name={moveIcons[move.kind] ?? "technique"} />}</span>;
+  return <span className="mvt-still">{still ? <img src={still.url} alt="" draggable={false} /> : <KindIcon kind={move.kind} />}</span>;
 }
 
 export function MoveTile({ line: { move, all }, on, badgeTitle, onClick }: { line: MoveLine; on: boolean; badgeTitle?: string; onClick: () => void }) {

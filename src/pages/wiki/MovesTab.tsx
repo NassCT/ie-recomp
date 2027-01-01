@@ -1,7 +1,7 @@
 // The special techniques: a ranking with its filters, who learns each one and where its manual is.
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Chip, ElementChips, ElementIcon, FaceTile, Find, moveIcons } from "../../components/game";
+import { Chip, ElementChips, ElementIcon, FaceTile, Find, KindIcon } from "../../components/game";
 import type { Element, WorldMove } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
 import { visibleWikiRecord } from "../../lib/wikiNav";
@@ -36,7 +36,7 @@ export function MovesTab() {
     <div className="wk-body wk-moves">
       <div className="wk-filters">
         <Find value={filter.query} label={t("wiki.findMove")} onChange={(query) => set({ query })} />
-        <div className="chips">{kinds.map((k) => <Chip key={k} on={filter.kind === k} icon={moveIcons[k]} onClick={() => set({ kind: filter.kind === k ? "" : k })}>{t(`editor.kinds.${k}`)}</Chip>)}</div>
+        <div className="chips">{kinds.map((k) => <Chip key={k} on={filter.kind === k} onClick={() => set({ kind: filter.kind === k ? "" : k })}><KindIcon kind={k} />{t(`editor.kinds.${k}`)}</Chip>)}</div>
         <ElementChips value={filter.element} onChange={(element) => set({ element })} />
         {world.techniques.some((m) => m.capability) && <select data-list value={filter.capability ?? ""} aria-label={t("wiki.moveCapability")} onChange={(e) => set({ capability: e.target.value as Filter["capability"] })}>
           <option value="">{t("wiki.allCapabilities")}</option><option value="long">{t("wiki.longShot")}</option><option value="chain">{t("wiki.chainShot")}</option><option value="block">{t("wiki.shotBlock")}</option>

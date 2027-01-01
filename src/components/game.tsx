@@ -1,5 +1,5 @@
 // What the wiki and the editor draw of the game: elements, faces, techniques, items, bars and the pitch.
-import { useCallback, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { elements } from "../icons/paths";
 import { Icon, LineIcon, type FilledName } from "../icons/Icon";
@@ -45,12 +45,21 @@ export function FaceTile({ player, team, titleName = player.name, corner, on, on
   );
 }
 
+/** The pictures of the manuals of each kind of technique, where the cartridge's are known. */
+export const ManualSigns = createContext<Record<string, string>>({});
+
+/** The sign of a kind of technique: the game's manual, or ours where it has none. */
+export function KindIcon({ kind = "" }: { kind?: string }) {
+  const sign = useContext(ManualSigns)[kind];
+  return sign ? <img className="ic sign" src={sign} alt="" draggable={false} /> : <Icon name={moveIcons[kind] ?? "technique"} />;
+}
+
 /** A technique in a line: its kind on the colour of its element, its name, and what follows. */
 export function MoveRow({ move, on, children, onClick }: { move: Pick<WorldMove, "name" | "kind" | "element">; on?: boolean; children?: ReactNode; onClick?: () => void }) {
   const { t } = useTranslation();
   return (
     <button type="button" className={`mv${on ? " selected" : ""}`} title={move.name} onClick={onClick}>
-      <span className={`mv-kind ${elementClass(move.element)}`} title={t(`editor.kinds.${move.kind}`)}><Icon name={moveIcons[move.kind] ?? "technique"} /></span>
+      <span className={`mv-kind ${elementClass(move.element)}`} title={t(`editor.kinds.${move.kind}`)}><KindIcon kind={move.kind} /></span>
       <b>{move.name}</b>{children}
     </button>
   );

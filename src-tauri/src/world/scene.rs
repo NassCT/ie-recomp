@@ -32,7 +32,7 @@ const AWAY: f32 = 500.;
 /// The number of the shadows, which are not laid over each other: those of the cartridges stop at 63.
 const SHADOWS: u8 = 100;
 /// The frames of a movement in a second, at the speed 1; the scripts count in 60ths.
-const RATE: f32 = 15.;
+pub(super) const RATE: f32 = 15.;
 const TICKS: f32 = 60.;
 /// Far more than any scene's: a false file stops there.
 const MOST_FRAMES: usize = 2_000;
@@ -49,13 +49,13 @@ pub type Role = (u16, u16, u16);
 
 /// A part of a movement: its name, its first and last frames, its speed.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Clip {
-    first: f32,
-    last: f32,
-    speed: f32,
+pub(super) struct Clip {
+    pub(super) first: f32,
+    pub(super) last: f32,
+    pub(super) speed: f32,
 }
 
-fn clips(d: &[u8]) -> Option<HashMap<String, Clip>> {
+pub(super) fn clips(d: &[u8]) -> Option<HashMap<String, Clip>> {
     if d.get(..4)? != b"CTB\0" {
         return None;
     }
@@ -76,11 +76,11 @@ fn clips(d: &[u8]) -> Option<HashMap<String, Clip>> {
 }
 
 /// The files kept in one (`PAC`: how many, then where each starts and its size).
-fn inside(d: &[u8]) -> Vec<&[u8]> {
+pub(super) fn inside(d: &[u8]) -> Vec<&[u8]> {
     let count = u32_at(d, 0).unwrap_or(0).min(32) as usize;
     (0..count).filter_map(|i| d.get(u32_at(d, 4 + 8 * i)? as usize..)?.get(..u32_at(d, 8 + 8 * i)? as usize)).collect()
 }
-fn one<'a>(files: &[&'a [u8]], name: &[u8; 4]) -> Option<&'a [u8]> {
+pub(super) fn one<'a>(files: &[&'a [u8]], name: &[u8; 4]) -> Option<&'a [u8]> {
     files.iter().find(|f| f.starts_with(name)).copied()
 }
 
