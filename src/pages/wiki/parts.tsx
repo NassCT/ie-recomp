@@ -45,7 +45,7 @@ export function MoveScene({ move, learners, without }: { move: WorldMove; learne
   return move.kind !== "skill" && cast ? <Theatre version={version} move={move} {...cast} /> : without;
 }
 
-const MAP_SIZE = 256;
+export const MAP_SIZE = 256;
 const PIN = 40;
 
 export type Pin = { key: string; kind: "exit" | "chest" | "player" | "person"; at: MapPoint; title: string; uid?: number; element?: Element; count?: number; on?: boolean; act?: () => void };

@@ -111,8 +111,9 @@
 .st b { text-align: right; font: 400 var(--t-xl) var(--f-title); color: var(--ink); }
 .wk .lv1, .wk .lv99 { width: 9px; height: 9px; background: var(--yellow); transform: skewX(var(--skew)); }
 .wk .lv99 { margin-left: 8px; background: var(--cyan); }
-.wk-where { display: grid; grid-template-columns: minmax(150px, 46%) minmax(0, 1fr); gap: 14px; }
-.wk-where .lns { margin-bottom: 10px; }
+/* The piece of map around the player, as wide as the figure above. */
+.wk-where { display: grid; gap: 10px; }
+.wk-near { position: relative; aspect-ratio: 1 / .56; overflow: hidden; border-radius: var(--r-1); background: var(--field); }
 
 /* Item descriptions and the actual signed equipment effects. */
 .wk-item-description { white-space: pre-line; line-height: 1.5; color: var(--soft); margin: 0; overflow-wrap: anywhere; }
@@ -256,6 +257,4 @@
   .wk-filters select { max-width: 150px; }
   .tiles { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
   .wk-atlas { grid-template-columns: 200px min(100cqh - 56px, 45cqw) minmax(0, 1fr); }
-  .wk-where { grid-template-columns: 1fr; }
-  .wk-where .wk-map { max-width: 300px; }
 }

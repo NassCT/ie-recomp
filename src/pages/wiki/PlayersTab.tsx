@@ -15,7 +15,7 @@ import type { WorldPlayer, WorldTeam } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
 import { recruitmentPlan } from "../../lib/recruitNotebook";
 import { listedPlayers, moveBadge, placesOf, previewStats, playerLabel, regionsOf, relatedPlayers, type PlayerEdition, type PlayerFilter, type PlayerOrder, type RecruitPlanFilter } from "../../lib/wiki";
-import { EditLink, Group, Line, PlaceMap, Tile, Tiles } from "./parts";
+import { EditLink, Group, Line, MAP_SIZE, PlaceMap, Tile, Tiles } from "./parts";
 import { PlayerComparison } from "./PlayerComparison";
 import { useKept, useWiki } from "./context";
 
@@ -100,6 +100,8 @@ function Elsewhere({ query }: { query: string }) {
   return <><p className="note">{t("wiki.elsewhere")}</p><div className="lns">{players.map((p) => <Line key={`${p.game}:${p.uid}`} icon="player" note={gameOf(p.game)} onClick={() => visit!(p.game, { tab: "players", id: p.uid })}>{p.name}</Line>)}</div></>;
 }
 
+/** The height of the piece of map shown around a player, for a width of 1: as wide as the figure above. */
+const NEAR = 0.56;
 /** The number of Mark Evans in the three games. */
 const HERO = 1;
 
@@ -190,13 +192,13 @@ function PlayerPage({ player, comparing, rival, compare }: { player: WorldPlayer
           <div className="lns">{player.techniques.map(([id, level], i) => { const m = index.moves.get(id); return m && <MoveRow key={i} move={m} onClick={() => go({ tab: "moves", id })}>{m.capability && <small className="wk-move-badge" title={t(m.capability === "long" ? "wiki.longShot" : m.capability === "chain" ? "wiki.chainShot" : "wiki.shotBlock")}>{moveBadge(m, world.game, i18n.language)}</small>}<small>{level < 100 ? t("wiki.learnt", { level }) : t("wiki.notByLevel")}</small></MoveRow>; })}</div></Group>}
         {teams.length > 0 && <Group title={t("editor.teams")} count={teams.length}><div className="lns">{teams.map((team) => <Line key={team.id} icon="pitch" note={[team.formation, team.edition && t(`games.${team.edition}`)].filter(Boolean).join(" · ")} onClick={() => go({ tab: "teams", id: team.id })}>{team.name}</Line>)}</div></Group>}
         <Group title={t("wiki.where")}>
-          <div className={shown ? "wk-where" : undefined}>
-            {shown && <PlaceMap id={shown} name={nameOf(shown)} pins={player.spots.filter((s) => s.place === shown).map((s, i) => ({ key: `${i}`, kind: "player", at: s.at, title: playerLabel(player.name, teams[0]?.name), uid: player.uid, element: player.element, on: true, act: () => go({ tab: "map", id: shown, who: player.uid }) }))} />}
-            <div>
-              {places.length > 0 && <div className="lns">{places.map((id) => <Line key={id} icon="map" note={regionOf(id)} onClick={() => go({ tab: "map", id, who: player.uid })}>{nameOf(id)}</Line>)}</div>}
-              <p className="wk-note">{t(hint)}</p>
-              {player.spots.length > 0 && (favorites.has(player.uid) || marked.has(player.uid)) && <label className="wk-mark-recruit" title={t("wiki.recruitMarksLocal")}><input type="checkbox" checked={marked.has(player.uid)} onChange={() => { pick({ tab: "players", id: player.uid }); toggleMarked(player.uid); }} /><span>{t("wiki.markRecruit")}</span></label>}
-            </div>
+          <div className="wk-where">
+            {shown && <div className="wk-near"><div style={{ marginTop: `${-100 * Math.min(Math.max((player.spots.find((s) => s.place === shown && s.at)?.at?.[1] ?? MAP_SIZE / 2) / MAP_SIZE - NEAR / 2, 0), 1 - NEAR)}%` }}>
+              <PlaceMap id={shown} name={nameOf(shown)} pins={player.spots.filter((s) => s.place === shown).map((s, i) => ({ key: `${i}`, kind: "player", at: s.at, title: playerLabel(player.name, teams[0]?.name), uid: player.uid, element: player.element, on: true, act: () => go({ tab: "map", id: shown, who: player.uid }) }))} />
+            </div></div>}
+            {places.length > 0 && <div className="lns">{places.map((id) => <Line key={id} icon="map" note={regionOf(id)} onClick={() => go({ tab: "map", id, who: player.uid })}>{nameOf(id)}</Line>)}</div>}
+            <p className="wk-note">{t(hint)}</p>
+            {player.spots.length > 0 && (favorites.has(player.uid) || marked.has(player.uid)) && <label className="wk-mark-recruit" title={t("wiki.recruitMarksLocal")}><input type="checkbox" checked={marked.has(player.uid)} onChange={() => { pick({ tab: "players", id: player.uid }); toggleMarked(player.uid); }} /><span>{t("wiki.markRecruit")}</span></label>}
           </div>
         </Group>
         {(related.length > 0 || conditions.length > 0) && <Group title={t("wiki.relationLinks")}>
