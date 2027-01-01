@@ -14,22 +14,20 @@ export const rememberWikiFrame = (at: WikiTarget, kept: Map<string, unknown>): W
 export function revealWikiTarget(kept: Map<string, unknown>, to: WikiTarget) {
   const filter = to.tab === "moves" || to.tab === "players" ? to.tab : `${to.tab}.query`;
   kept.delete(filter);
+  kept.delete(`${to.tab}.kind`);
   kept.set(`last.${to.tab}`, to);
 }
 
-/** Restore the source view, and reveal a player when going back to their grid. */
-export function restoreWikiFrame(kept: Map<string, unknown>, from: WikiTarget, frame: WikiFrame) {
+/** Restore the source view. */
+export function restoreWikiFrame(kept: Map<string, unknown>, frame: WikiFrame) {
   kept.clear();
   for (const [k, v] of frame.kept) kept.set(k, v);
-  if (frame.at.tab === "players" && frame.at.id === undefined && from.tab === "players" && typeof from.id === "number") {
-    kept.set("players.last", from.id);
-  }
   kept.set(`last.${frame.at.tab}`, frame.at);
 }
 
 /** A filtered list and its detail pane must always agree, including empty results. */
-export function visibleWikiRecord<T extends { id: number }>(list: readonly T[], id: WikiTarget["id"]): T | undefined {
-  return list.find((record) => record.id === id) ?? list[0];
+export function visibleWikiRecord<T extends { id: number } | { uid: number }>(list: readonly T[], id: WikiTarget["id"]): T | undefined {
+  return list.find((record) => ("uid" in record ? record.uid : record.id) === id) ?? list[0];
 }
 
 /** Restore keyboard/controller focus to the selected record, even when a virtual

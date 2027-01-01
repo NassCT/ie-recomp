@@ -82,16 +82,9 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
   const back = () => {
     const frame = trail[trail.length - 1];
     if (frame) {
-      restoreWikiFrame(kept, at, frame);
+      restoreWikiFrame(kept, frame);
       setTrail((l) => l.slice(0, -1));
       show(frame.at);
-      return true;
-    }
-    // A player's page opened directly by the search: back to its grid.
-    if (at.tab === "players" && at.id !== undefined) {
-      const to: WikiTarget = { tab: "players" };
-      pick(to);
-      show(to);
       return true;
     }
     return false;
@@ -127,7 +120,7 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
   };
   return (
     <Context.Provider value={context}>
-      <PageTitle title={t("tabs.wiki")} className="settings-ttl wk-ttl">{(trail.length > 0 || (at.tab === "players" && at.id !== undefined)) && <Sk size="sm" onClick={back}>{t("hints.back")}</Sk>}</PageTitle>
+      <PageTitle title={t("tabs.wiki")} className="settings-ttl wk-ttl">{trail.length > 0 && <Sk size="sm" onClick={back}>{t("hints.back")}</Sk>}</PageTitle>
       <div className="page work">
         <SideMenu label={t("tabs.wiki")} on={at.tab} onPick={(k) => choose(k as WikiTab)} into={main}
           parts={tabs.map(([id, icon, head]) => ({ id, icon, label: t(id === "map" || id === "moves" ? `wiki.${id}` : `editor.${id}`), head: head && t(`wiki.heads.${head}`) }))} />

@@ -1785,7 +1785,6 @@
     "powerBonus": "Puissance +{{points}}",
     "moveCapability": "Capacité",
     "allCapabilities": "Toutes les capacités",
-    "playerProfile": "Profil",
     "previewLevel": "Simuler le niveau",
     "baseStatsOnly": "Statistiques de base, sans entraînement ni équipement.",
     "previewUnknown": "Valeur intermédiaire non vérifiée.",

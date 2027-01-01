@@ -1753,7 +1753,6 @@
     "powerBonus": "威力 +{{points}}",
     "moveCapability": "特殊効果",
     "allCapabilities": "すべての特殊効果",
-    "playerProfile": "プロフィール",
     "previewLevel": "レベルを試算",
     "baseStatsOnly": "特訓や装備を含まない基礎能力値。",
     "previewUnknown": "中間値は未確認。",

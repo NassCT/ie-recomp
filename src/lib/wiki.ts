@@ -192,6 +192,12 @@ function mergeDuplicatePlayers(
 export function indexWorld(w: World, points: { money: string; friendship: string }): WikiIndex {
   const teams = new Map<number, WorldTeam[]>();
   for (const team of w.teams) for (const uid of new Set(team.players.map((p) => p.uid))) push(teams, uid, team);
+  // Inazuma Eleven 3's teams borrow players from others (Mark Evans also plays for Kirkwood): theirs is the first where five
+  // or more have a number close to their own, as the game numbers its players team by team.
+  if (w.game === "ie3") for (const [uid, of] of teams) {
+    const own = of.findIndex((team) => team.players.filter((p) => Math.abs(p.uid - uid) <= 16).length >= 5);
+    if (own > 0) of.unshift(...of.splice(own, 1));
+  }
   const { roster, players } = mergeDuplicatePlayers(w.players, teams, w.game);
   const waiting = new Map<string, WorldPlayer[]>();
   for (const p of roster) for (const place of new Set(p.spots.map((s) => s.place))) push(waiting, place, p);

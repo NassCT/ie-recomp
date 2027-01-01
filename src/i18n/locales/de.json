@@ -1785,7 +1785,6 @@
     "powerBonus": "Kraft +{{points}}",
     "moveCapability": "Fähigkeit",
     "allCapabilities": "Alle Fähigkeiten",
-    "playerProfile": "Profil",
     "previewLevel": "Level simulieren",
     "baseStatsOnly": "Basiswerte ohne Training oder Ausrüstung.",
     "previewUnknown": "Zwischenwert nicht verifiziert.",

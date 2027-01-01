@@ -1785,7 +1785,6 @@
     "powerBonus": "Power +{{points}}",
     "moveCapability": "Capability",
     "allCapabilities": "All capabilities",
-    "playerProfile": "Profile",
     "previewLevel": "Preview level",
     "baseStatsOnly": "Base stats only: no training or equipment.",
     "previewUnknown": "Intermediate value not verified.",

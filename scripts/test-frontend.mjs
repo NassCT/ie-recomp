@@ -5238,6 +5238,14 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     }
   });
 
+  test("a player of IE3 is shown with their own team before those that borrow them", async () => {
+    const { indexWorld } = await import("../src/lib/wiki.ts");
+    const side = (id, name, uids) => ({ ...world.teams[0], id, name, players: uids.map((uid) => ({ ...world.teams[0].players[0], uid })) });
+    const w = { ...world, game: "ie3", players: [1, 2, 3, 4, 5].map((uid) => player(uid, `P${uid}`)), teams: [side(8, "Kirkwood", [140, 141, 142, 143, 144, 1]), side(14, "Raimon", [1, 2, 3, 4, 5])] };
+    assert.deepEqual(indexWorld(w, points).teams.get(1).map((x) => x.name), ["Raimon", "Kirkwood"]);
+    assert.deepEqual(indexWorld({ ...w, game: "ie2" }, points).teams.get(1).map((x) => x.name), ["Kirkwood", "Raimon"]);
+  });
+
   test("recruitment costs sort numerically with unknown prices after known ones", async () => {
     const { indexWorld, listedPlayers } = await import("../src/lib/wiki.ts");
     const w = { ...world, players: [
@@ -5257,13 +5265,12 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     const frame = rememberWikiFrame({ tab: "players" }, kept);
     revealWikiTarget(kept, { tab: "players", id: 2473 });
     assert.equal(kept.has("players"), false, "the grid filter must not lose the linked record");
-    restoreWikiFrame(kept, { tab: "players", id: 2473 }, frame);
+    restoreWikiFrame(kept, frame);
     assert.equal(kept.get("players"), playerFilter);
-    assert.equal(kept.get("players.last"), 2473, "Back reveals the selected player");
     const map = rememberWikiFrame({ tab: "map", id: "north" }, kept);
     revealWikiTarget(kept, { tab: "moves", id: 4 });
     assert.equal(kept.has("moves"), false);
-    restoreWikiFrame(kept, { tab: "moves", id: 4 }, map);
+    restoreWikiFrame(kept, map);
     assert.deepEqual(kept.get("moves"), { query: "wall", kind: "block" });
     assert.deepEqual(kept.get("map.opened"), ["North"]);
     assert.match(sources("pages/Wiki.tsx"), /View key=\{`\$\{at.tab\}:\$\{jump\}:\$\{key\}`\}/);
