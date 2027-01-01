@@ -53,6 +53,7 @@ pub mod name_pictures;
 pub mod nds;
 pub mod crash_report;
 pub mod kit_trial;
+mod disk_space;
 mod object_cache;
 pub mod dump_check;
 pub mod one_at_a_time;

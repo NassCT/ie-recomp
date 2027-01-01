@@ -109,7 +109,7 @@ impl ObjectCache {
     }
 
     pub(crate) fn keep(&self, key: &str, object: &Path) {
-        if crate::desktop_layout::available_space(&self.dir).is_ok_and(|free| free < ROOM) {
+        if crate::disk_space::available_space(&self.dir).is_ok_and(|free| free < ROOM) {
             return;
         }
         let Ok(bytes) = std::fs::read(object) else { return };
