@@ -48,7 +48,7 @@ export const searchableSettings: [string, string, FilledName][] = [
   ["controls", "buttonIcons", "pad"],
   ["controls", "binder", "pad"],
   ...["difficulty", "textSpeed", "fastForward", "rewind", "skyTime", "skyWeather", ...(trialsOffered ? ["matchStats", "speedrunTimer", "train"] : [])].map((k): [string, string, FilledName] => ["play", `play.${k}`, "ball"]),
-  ...["volume", "mute", "quality", "muteUnfocused"].map((k): [string, string, FilledName] => ["sound", `sound.${k}`, "speaker"]),
+  ...["volume", "mute", "music", "effects", "quality", "muteUnfocused"].map((k): [string, string, FilledName] => ["sound", `sound.${k}`, "speaker"]),
   ...["backups", "folders", "importInstall"].map((k): [string, string, FilledName] => ["saves", k, "save"]),
   ...["gameText", "gameLanguage"].map((k): [string, string, FilledName] => ["play", k, "ball"]),
   ["launcher", "onPlay", "sliders"],

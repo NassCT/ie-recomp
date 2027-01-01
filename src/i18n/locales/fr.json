@@ -650,6 +650,7 @@
       "sound": "Son",
       "saves": "Sauvegardes et fichiers"
     },
+    "controlsNote": "« Maintenir B pour » (courir ou marcher) est gardé dans ta sauvegarde : il se règle dans le menu pause du jeu (Échap).",
     "buttonIcons": {
       "name": "Icônes des boutons",
       "desc": "Les touches montrées en bas de l’écran et dans le menu pause du jeu",
@@ -971,14 +972,14 @@
     "antialiasing": {
       "needsAvailable": "Il faut un moteur compatible : {{renderers}}. Choisis-en un dans Moteur de rendu, puis relance le jeu.",
       "autoConditional": "Adoucit les contours avec un moteur graphique compatible. Auto peut utiliser un autre moteur si nécessaire.",
-      "name": "Lissage des contours (anticrénelage)",
+      "name": "Lissage des contours",
       "desc": "Adoucit les bords en escalier de la 3D.",
       "needs": "Il faut Direct3D 12, Vulkan ou Metal : choisis-en un dans Moteur de rendu, puis relance le jeu."
     },
     "stylus": {
       "title": "Écran tactile à la manette",
       "stick": {
-        "name": "Stick du curseur",
+        "name": "Curseur du stylet",
         "desc": "Le stick qui déplace un curseur sur l'écran du bas, pour jouer l'écran tactile sans souris",
         "choices": {
           "right": "Droit",
@@ -991,7 +992,7 @@
         "desc": "La vitesse du curseur quand le stick est poussé à fond"
       },
       "acceleration": {
-        "name": "Accélération",
+        "name": "Accélération du curseur",
         "desc": "Plus lent près du centre du stick pour viser juste, plus rapide quand il reste poussé"
       }
     },
@@ -1072,7 +1073,7 @@
       }
     },
     "gameLanguage": {
-      "name": "Langue de la console",
+      "name": "Langue du jeu",
       "auto": "Auto",
       "note": "Auto suit la langue du launcher. Les cartouches européennes incluent le français, l’anglais et l’allemand (AXGP, AXBP, AXSP) ou l’anglais, l’espagnol et l’italien (AXGZ, AXBZ, AXSZ)."
     },
@@ -1134,7 +1135,7 @@
       "title": "Dans le jeu",
       "note": "Les réglages du jeu ci-dessus sont les mêmes que dans son menu pause (Accessibilité) et valent pour tous les jeux.",
       "colorFilter": {
-        "name": "Filtre de couleurs",
+        "name": "Filtre de couleur",
         "desc": "Recolore l'image pour que les couleurs que cette vision des couleurs confond se distinguent mieux.",
         "choices": {
           "protanopia": "Protanopie",
@@ -1394,6 +1395,14 @@
       "mute": {
         "name": "Couper le son",
         "desc": "Aucun son dans le jeu."
+      },
+      "music": {
+        "name": "Musique",
+        "desc": "La musique seule, sous le volume général. 100 : comme dans le jeu."
+      },
+      "effects": {
+        "name": "Effets sonores",
+        "desc": "Les effets et les voix, sous le volume général. 100 : comme dans le jeu."
       },
       "quality": {
         "name": "Qualité du son",

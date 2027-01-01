@@ -181,7 +181,7 @@ python3 -c "import json, jsonschema, urllib.request; s = json.load(urllib.reques
 | Picture | Texture smoothing | `video/smooth_textures` | **Off**, On |
 | Graphics card | Vsync | `video/vsync` | **Auto**, On, Off |
 | Graphics card | Renderer | `video/api` | **Auto**, Vulkan, Metal, Direct3D 12 *(DS on Windows)*, Direct3D 11, OpenGL |
-| Graphics card | Edge smoothing (anti-aliasing) | `video/post_aa` | **Off**, On (`smaa`) |
+| Graphics card | Edge smoothing | `video/post_aa` | **Off**, On (`smaa`) |
 | Sound | Volume | `audio/volume` | slider 0 to 100, step 5, **35** |
 | Fast-forward and rewind | Fast-forward speed | `game/fast_forward_speed` | ×2, ×3, **×4**, ×6, ×8, ×10 |
 | Fast-forward and rewind | Rewind length | `game/rewind_seconds` | 10, 15, **30**, 60, 90, 120 seconds |

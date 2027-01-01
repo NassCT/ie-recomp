@@ -82,6 +82,7 @@ export function ControlsSection({ g, save, ctr, multi, hasGame = true }: { g: Ga
       {g && <StylusSection g={g} save={save} />}
       <Opt k="buttonIcons"><Seg items={padChoices.map((c) => t(`settings.buttonIcons.choices.${c}`))} value={padChoices.indexOf(pad)} disabled={!g}
         onChange={choosePad} /></Opt>
+      {g && hasGame && !multi && <p className="opt-note">{t("settings.controlsNote")}</p>}
       {trialsOffered && !multi && g?.["has.speedrun"] === "true" && <p className="opt-note">{t("settings.play.speedrunCombo")}</p>}
     </>
   );

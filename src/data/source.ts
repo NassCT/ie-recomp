@@ -766,7 +766,7 @@ const mockGame: GameSettings = {
   "video.game_menus": "original", "video.smooth_textures": "false", "video.hd_textures": "false", "video.filter": "nearest", "video.swap_screens": "false", "video.api": "auto", "video.post_aa": "off", "game.button_play": "false",
   "video.pip": "true", "video.hud_size": "80", "video.camera_zoom": "100",
   "video.text_font": "ds", "video.sky_time": "game", "video.sky_weather": "game", "video.sky_seasons": "false",
-  "audio.volume": "35", "audio.mute": "false", "audio.mute_unfocused": "false", "audio.native_sound": "false",
+  "audio.volume": "35", "audio.music_volume": "100", "audio.effects_volume": "100", "audio.mute": "false", "audio.mute_unfocused": "false", "audio.native_sound": "false",
   "game.text_speed": "game", "game.fast_forward_speed": "3", "game.rewind": "true", "game.rewind_seconds": "30", "game.suspend_state": "true",
   "audio.mono": "false", "audio.latency": "1", "game.language": "auto",
   "gamepad.cursor_stick": "right", "gamepad.cursor_speed": "4", "gamepad.cursor_acceleration": "true",

@@ -650,6 +650,7 @@
       "sound": "Ton",
       "saves": "Spielstände und Dateien"
     },
+    "controlsNote": "„B halten zum“ (Laufen oder Gehen) steht in deinem Spielstand: Du stellst es im Pausenmenü des Spiels ein (Esc).",
     "buttonIcons": {
       "name": "Tastensymbole",
       "desc": "Die Tasten unten am Bildschirm und im Pausenmenü des Spiels",
@@ -910,7 +911,7 @@
       "right": "Rechts"
     },
     "integerScale": {
-      "name": "Ganzzahlige Skalierung",
+      "name": "Pixelgenaue Skalierung",
       "desc": "Vergrößert nur um ganze Vielfache, damit alle Pixel gleich groß sind; schwarze Ränder füllen den Rest."
     },
     "resolution3d": {
@@ -978,7 +979,7 @@
     "stylus": {
       "title": "Touchscreen per Controller",
       "stick": {
-        "name": "Zeiger-Stick",
+        "name": "Touchpen-Zeiger",
         "desc": "Der Stick, der einen Zeiger über den unteren Bildschirm bewegt, zum Spielen ohne Maus",
         "choices": {
           "right": "Rechts",
@@ -991,7 +992,7 @@
         "desc": "Wie schnell sich der Zeiger bei voll durchgedrücktem Stick bewegt"
       },
       "acceleration": {
-        "name": "Beschleunigung",
+        "name": "Zeigerbeschleunigung",
         "desc": "Langsamer nahe der Mitte für präzise Eingaben, schneller bei anhaltendem Ausschlag"
       }
     },
@@ -1072,7 +1073,7 @@
       }
     },
     "gameLanguage": {
-      "name": "Konsolensprache",
+      "name": "Spielsprache",
       "auto": "Auto",
       "note": "Auto folgt der Launcher-Sprache. Die europäischen Module enthalten Englisch, Französisch und Deutsch (AXGP, AXBP, AXSP) oder Englisch, Spanisch und Italienisch (AXGZ, AXBZ, AXSZ)."
     },
@@ -1394,6 +1395,14 @@
       "mute": {
         "name": "Stummschalten",
         "desc": "Gar kein Ton im Spiel."
+      },
+      "music": {
+        "name": "Musik",
+        "desc": "Nur die Musik, unter der Gesamtlautstärke. 100: wie im Spiel."
+      },
+      "effects": {
+        "name": "Soundeffekte",
+        "desc": "Die Effekte und die Stimmen, unter der Gesamtlautstärke. 100: wie im Spiel."
       },
       "quality": {
         "name": "Klangqualität",

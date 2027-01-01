@@ -5,6 +5,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Changed
+- **Settings: the same names and the same order as in the pause menu, in the three games** (roadmap 2.5): a setting that a game does not have stays in its list, greyed, with the reason (the language of an Inazuma Eleven 1 or 2 cartridge, the season in Inazuma Eleven 3). « Hold B to » and the speakers / headphones choice are in the save: the page says to set them in the pause menu.
 - **Hidden wiki: players, items and teams laid out like the techniques** (roadmap 4.10, chosen by the owner): on the left a list with a picture, a name and what matters; on the right what is chosen, large, then its details. A player stands in 3D on the colour of their element instead of on a page of their own, a manual plays its technique, a shop is a filter. In Inazuma Eleven 3 a player is shown with their own team, no longer with the first that borrows them (Mark Evans: Raimon, not Kirkwood).
 - **Editor: the « Nickname » field of Inazuma Eleven 2's players is gone** (roadmap 4.3.b): on the cartridge it is the short name written a second time (the same for all 2,063 players who have one), by which the game's index and player search sort. It now follows the short name, so that a renamed player is listed under the right letter.
 - **Mods page: two Inazuma Eleven 3 mods made in the launcher are in conflict only on the rows both change** (roadmap 4.3): the 3DS engine now adds up their changes to the game's tables.
@@ -15,6 +16,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **The Mods page, the Randomizer, the editor and the wiki are laid out like Settings** (roadmap 4.10, 4.3.b and 4.2, asked by the owner): the list of parts on the left, one panel beside it, plain rows and thin lines instead of boxes inside boxes. The Mods tab has a single list for the mods installed, the Randomizer and the editor's pages; Save and Generate stay at the foot of the panel. In a narrow window the list keeps its icons. The arrow keys and the controller go through it from one page to the next. A mod is turned on and off on its row only. The wiki is still hidden (`wikiOffered`).
 
 ### Added
+- **Settings › Sound: the music and the sound effects each have their own volume** (roadmap 2.1), under the main volume, in the three games: one setting for all of them, the same as in the pause menu.
 - **The whole launcher with a controller alone** (roadmap 2.3, 2.4): every page, list, slider and message can be reached and left, with the yellow ring always shown; checked at 1280×800.
   - Press A on a text field: a keyboard appears on the screen (the layout, accents and signs of the launcher's language). Choosing a cartridge, a save or a folder opens the launcher's own list of files instead of the system's window, which a controller cannot use.
   - Settings › Controls says how to open the pause menu when Steam keeps the Xbox / PS / Home button: View + Menu together.

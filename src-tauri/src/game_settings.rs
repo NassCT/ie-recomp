@@ -111,6 +111,9 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "video", key: "sky_seasons", kind: BOOL, default: "false" },
     // Sound and speed ([audio] and [game]); three are on a game catalog's page too (catalog.rs, the catalog's settings).
     Setting { section: "audio", key: "volume", kind: Kind::Range(0, 100), default: "35" },
+    // The music and the effects beside each other, under the volume (100: as the game plays them).
+    Setting { section: "audio", key: "music_volume", kind: Kind::Range(0, 100), default: "100" },
+    Setting { section: "audio", key: "effects_volume", kind: Kind::Range(0, 100), default: "100" },
     Setting { section: "audio", key: "mute", kind: BOOL, default: "false" },
     Setting { section: "audio", key: "mute_unfocused", kind: BOOL, default: "false" },
     // true: the port plays the notes itself (IE1 and IE2).
@@ -208,6 +211,8 @@ pub fn for_all_games(id: &str) -> bool {
                 | "ui.button_icons"
                 | "ui.achievement_popups"
                 | "audio.volume"
+                | "audio.music_volume"
+                | "audio.effects_volume"
                 | "audio.mute"
                 | "audio.mute_unfocused"
                 | "game.text_speed"
@@ -866,7 +871,7 @@ mod tests {
             assert_eq!(got[key], value, "{key}");
         }
         assert_eq!(got["ui.achievement_popups"], "true");
-        assert_eq!(got.len(), 8 + 2 + 20 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 1 + 5 + 37 * 2 + 1 + 6 + 1);
+        assert_eq!(got.len(), 8 + 2 + 20 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 1 + 5 + 37 * 2 + 1 + 6 + 1 + 2);
     }
 
     #[test]
@@ -931,6 +936,17 @@ mod tests {
         assert!(write_text("", &one("photo.replay_speed", "75")).is_err());
         assert!(write_text("", &one("has.photo", "true")).is_err(), "not a setting");
         assert!(for_all_games("accessibility.reduce_flashes"));
+        for id in ["audio.volume", "audio.music_volume", "audio.effects_volume"] {
+            assert!(for_all_games(id) && !ONLY_DS.contains(&id), "{id}: one sound for the three games");
+            for is_3ds in [false, true] {
+                let out = write_text_for("", &one(id, "45"), is_3ds).unwrap();
+                assert_eq!(read_text_for(&out, is_3ds)[id], "45");
+                assert!(write_text_for("", &one(id, "101"), is_3ds).is_err());
+            }
+        }
+        // A file from before the two levels: as the game plays them.
+        let old = read_text_for("[audio]\nvolume = 20\n", false);
+        assert_eq!((old["audio.music_volume"].as_str(), old["audio.effects_volume"].as_str()), ("100", "100"));
         assert!(for_all_games("game.station"), "one switch for the two games of the train");
         assert!(!for_all_games("game.match_difficulty") && !for_all_games("photo.size") && !for_all_games("ui.speedrun_timer"));
     }
