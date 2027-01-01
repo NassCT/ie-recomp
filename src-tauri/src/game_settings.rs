@@ -25,7 +25,9 @@
 
 use crate::error::fail;
 use crate::cartridge::versions;
-use crate::game::{ini_get, ini_of, ini_set, version};
+use crate::game::{ini_get, ini_of, ini_set};
+#[cfg(test)]
+use crate::game::version;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -609,14 +611,11 @@ fn write_text_for_platform(text: &str, changes: &BTreeMap<String, String>, is_3d
     Ok(out)
 }
 
-pub fn read(root: &Path) -> BTreeMap<String, String> {
-    read_for(root, version())
-}
-
 pub fn read_for(root: &Path, current: &crate::cartridge::Version) -> BTreeMap<String, String> {
     read_text_for(&std::fs::read_to_string(ini_of(root, current)).unwrap_or_default(), current.is_3ds())
 }
 
+#[cfg(test)]
 pub fn write(root: &Path, changes: &BTreeMap<String, String>) -> Result<BTreeMap<String, String>, String> {
     write_for(root, version(), changes)
 }

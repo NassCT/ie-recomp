@@ -188,11 +188,6 @@ pub(crate) async fn editor_3ds_data(lang: Option<String>, expected_code: Option<
     .await
 }
 
-/// The IE3 cartridge of the version played, opened (editor_3ds.rs).
-pub(crate) fn open_3ds_dump(v: &cartridge::Version) -> Result<cartridge_3ds::RomFs3ds<std::fs::File>, String> {
-    open_3ds_dump_in(&dirs(), v)
-}
-
 fn open_3ds_dump_in(d: &paths::Paths, v: &cartridge::Version) -> Result<cartridge_3ds::RomFs3ds<std::fs::File>, String> {
     if !v.is_3ds() || !v.supports_table_tools() {
         return Err(fail("editor.regionNotChecked").with("version", v.id).with("region", v.region).into());

@@ -19,11 +19,6 @@ pub(crate) async fn list_mods(expected_code: Option<String>) -> Result<Vec<mods:
     .await
 }
 
-/// The folders of the kit holding the mods that come with its games.
-pub(crate) fn kit_mods() -> Vec<PathBuf> {
-    mods::kit_mod_dirs(&prepare::sdk_dir(&dirs()))
-}
-
 /// Serializes built-in mod sync + `builtin_mods_seen` settings persistence across startup and play.
 pub(crate) static BUILTIN_MODS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 

@@ -29,6 +29,7 @@ pub(super) struct Tracker<S, D> {
     observed_only: bool,
 }
 
+#[cfg_attr(not(target_os = "android"), allow(dead_code))] // the phone only
 impl<S: Clone, D: Clone> Tracker<S, D> {
     pub const fn new() -> Self {
         Self { next: 0, running: false, cancelling: false, unknown: false, step: None, detected: None,
@@ -91,10 +92,12 @@ impl<S: Clone, D: Clone> Tracker<S, D> {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))] // the phone only
 pub(super) enum NativeState { Running, Idle, Unknown }
 
 /// The Android service owns an independent POSIX record lock. A lost
 /// plugin/status response or a still-held lease is not evidence of exit.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))] // the phone only
 pub(super) fn native_state(reported_running: Option<bool>, lease_active: Option<bool>) -> NativeState {
     match (reported_running, lease_active) {
         (Some(true), _) => NativeState::Running,
@@ -106,8 +109,10 @@ pub(super) fn native_state(reported_running: Option<bool>, lease_active: Option<
 /// Native result codes are independent of weighted progress and may signal an
 /// Android process that stopped without confirming the output.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))] // the phone only
 pub(super) enum NativeEnd { Ready, Stopped, Interrupted, UnknownCartridge, DiskFull, KitTooOld, LocalFileRequired, Failed }
 
+#[cfg_attr(not(target_os = "android"), allow(dead_code))] // the phone only
 pub(super) fn native_end(code: i32, observed_running: bool, cancelling: bool) -> NativeEnd {
     if code == 0 && observed_running { return NativeEnd::Ready; }
     if code == 2 || cancelling { return NativeEnd::Stopped; }

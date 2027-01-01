@@ -187,6 +187,7 @@ impl Stage {
         checked_path(parent)?;
         for _ in 0..100 {
             let path = parent.join(format!(".import-{}-{}", std::process::id(), STAGE.fetch_add(1, Ordering::Relaxed)));
+            #[cfg_attr(not(unix), allow(unused_mut))]
             let mut builder = fs::DirBuilder::new();
             #[cfg(unix)]
             {

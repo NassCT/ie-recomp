@@ -453,6 +453,7 @@ pub(crate) async fn save_edit_read(id: String, lang: Option<String>, expected_co
 }
 
 /// The save's version (its game code) and the version shown are both checked by the editor.
+#[cfg(test)]
 pub(crate) fn save_checked(d: &paths::Paths, id: &str) -> bool {
     save_checked_for(d, game::version(), id)
 }

@@ -187,13 +187,6 @@ pub(crate) fn set_version(app: tauri::AppHandle, code: String) -> Result<(), Str
     }
 }
 
-/// The copy of the version's cartridge (another version's of the same engine game for what they
-/// share, such as the tables; never another game's or region's: IE1's tables are not IE2's, the
-/// European text is not the French one).
-pub(crate) fn cartridge_file(d: &paths::Paths) -> PathBuf {
-    cartridge_file_of(d, game::version())
-}
-
 pub(crate) fn cartridge_file_of(d: &paths::Paths, v: &cartridge::Version) -> PathBuf {
     let own = prepare::cartridge_source(d, v);
     if own.is_file() {

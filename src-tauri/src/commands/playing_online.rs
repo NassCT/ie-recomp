@@ -52,6 +52,7 @@ static ONLINE_SESSION_ID: std::sync::atomic::AtomicU32 = std::sync::atomic::Atom
 
 fn next_online_scope(game: &'static str, character_id: &str) -> Result<OnlineSaveScope, String> {
     use std::sync::atomic::Ordering;
+    #[allow(deprecated)] // its new name, try_update, is not in the older compilers yet
     let previous = ONLINE_SESSION_ID.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_add(1))
         .map_err(|_| account::api_err("account.errors.badResponse", "Online session counter exhausted"))?;
     Ok(OnlineSaveScope { game, character_id: character_id.to_string(), session_id: previous + 1 })

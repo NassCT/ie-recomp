@@ -41,6 +41,7 @@ const SHOP: usize = 64;
 const SHOP_ITEMS: usize = 32;
 const SEARCH: usize = 56;
 const PLACES: usize = 32;
+#[cfg(test)]
 const COMMON: &str = "data_iz/logic";
 /// command.dat 0x00 of the special techniques a shuffle moves, with ie2_data's names.
 const SPECIAL: [(u8, &str); 5] = [(7, "shoot"), (6, "block"), (5, "dribble"), (8, "catch"), (9, "skill")];
