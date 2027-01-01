@@ -520,6 +520,19 @@ function applyMockEdit(target: SaveView, edit: SaveEdit): boolean {
 }
 
 /** Reads a save; `lang` (the interface's language) picks the names of a cartridge holding several (IE3). */
+/** The learned slots of a player in a save once the techniques changed in the editor are put there: each technique of the
+ *  game that was learned gives its place to the one that replaces it. null: nothing to change. */
+export function taughtSlots(known: readonly number[], game: readonly (readonly [number, number])[], now: readonly (readonly [number, number])[]): TechniqueSlots | null {
+  const slots = Array.from({ length: TECHNIQUE_SLOTS }, (_, i) => known[i] ?? 0) as TechniqueSlots;
+  let changed = false;
+  now.forEach(([id], i) => {
+    const old = game[i]?.[0] ?? 0, at = old ? slots.indexOf(old) : -1;
+    if (!id || id === old || at < 0 || slots.includes(id) || now.some(([other]) => other === old)) return;
+    slots[at] = id; changed = true;
+  });
+  return changed ? slots : null;
+}
+
 export async function readSave(id: string, lang?: string, expectedCode: string | null = null): Promise<SaveView> {
   if (!inTauri) {
     if (mockIsIe3) {

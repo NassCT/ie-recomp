@@ -22,6 +22,15 @@ pub const MOD_ID: &str = "editor";
 const LOGIC: &str = "data_iz/logic/fr";
 pub(crate) const UNIT: usize = 96;
 const STAT: usize = 80;
+/// Where `unitstat.dat` has each of the seven stats of `Player::stats`: its rows are kick, body, guard, control, speed,
+/// guts, stamina, the order of `item.dat` and of IE3 (read in the code that adds them up: `0x0207F754` on BEEF,
+/// `0x0207DF7C` on YEEF; seen on the player's sheet of both games).
+pub(crate) const STAT_ROWS: [usize; 7] = [0, 1, 3, 2, 4, 6, 5];
+/// The most the seven stats of a player of our team can add up to, trainings included (`unitstat.dat`; 0: no end).
+const STAT_TOTAL: usize = 0x3C;
+/// The most one of the seven can be: the game adds up to 50 by training to it, on one byte that starts again from 0
+/// past 255 (seen in the game: 220 shows as 14).
+pub const STAT_MOST: u8 = 205;
 const COMMAND: usize = 28;
 pub(crate) const TEAM: usize = 320;
 pub(crate) const FORMATION: usize = 1568; // fmt.pkb
@@ -370,9 +379,16 @@ pub struct Data {
     pub game_shops: Vec<Shop>,
 }
 
+/// 1: the stats of a player are in the order of `Player::stats`. Before, control and guard, stamina and guts were each
+/// under the other's name.
+const EDITS_VERSION: u8 = 1;
+
 /// `editor.json`: the records the mod changes.
 #[derive(Serialize, Deserialize, Default, Debug)]
 pub struct Edits {
+    /// How the file says things (`EDITS_VERSION`); 0 in those of before.
+    #[serde(default)]
+    pub version: u8,
     #[serde(default)]
     pub players: Vec<Player>,
     #[serde(default)]
@@ -490,6 +506,22 @@ pub struct Tables {
 fn price_line(table: &[u8], line: u8) -> Option<usize> {
     let count = if table.len() >= 2 { u16_at(table, 0) as usize } else { 0 };
     (line >= 1 && (line as usize) <= count && table.len() >= 2 + 4 * line as usize).then(|| 2 + 4 * (line as usize - 1))
+}
+
+/// The seven stats of a `unitstat.dat` record added up, at level 1 or at level 99, whichever is more.
+fn stat_total(s: &[u8]) -> u16 {
+    let at = |level: usize| (0..7).map(|i| s[0x10 + i * 4 + level] as u16).sum::<u16>();
+    at(0).max(at(1))
+}
+
+/// A player whose stats change keeps the same room for training: past the total of its record, the game lowers the
+/// stats of our players, one after the other, until they fit.
+pub(crate) fn keep_training(before: &[u8], now: &mut [u8]) {
+    let (old, new) = (stat_total(before), stat_total(now));
+    let most = u16_at(before, STAT_TOTAL);
+    if most != 0 && old != new {
+        put16(now, STAT_TOTAL, (most + new).saturating_sub(old).max(1));
+    }
 }
 
 impl Tables {
@@ -634,7 +666,7 @@ impl Tables {
             female: u[0x52] == 2,
             fp: three(0),
             tp: three(8),
-            stats: std::array::from_fn(|i| [s[0x10 + i * 4], s[0x11 + i * 4], s[0x12 + i * 4]]),
+            stats: STAT_ROWS.map(|i| [s[0x10 + i * 4], s[0x11 + i * 4], s[0x12 + i * 4]]),
             techniques: std::array::from_fn(|i| [u16_at(s, 0x2C + i * 4), u16_at(s, 0x2E + i * 4)]),
             nickname: self.search_records(u16_at(&self.uids, id as usize * 2)).next().map(|at| decode(&self.usearch[at..at + NICK_SIZE])),
             price: self.price_of(id),
@@ -1048,6 +1080,15 @@ impl Tables {
         (0..(self.command.len() / COMMAND) as u16).map(|i| self.technique(i)).filter(|t| !t.kind.is_empty() && !t.name.is_empty()).collect()
     }
 
+    /// The second records of techniques, that nobody learns, for some of their uses in a match (35 in IE2): (the copy, the
+    /// one the players learn). What is changed there is changed in both (`write_mod_as`), and the editor shows one.
+    fn technique_copies(&self) -> Vec<(u16, u16)> {
+        let all = self.techniques();
+        let learnt: std::collections::HashSet<u16> = self.stat.chunks_exact(STAT).flat_map(|s| (0..4).map(|i| u16_at(s, 0x2C + i * 4))).collect();
+        let first = |t: &Technique| all.iter().find(|o| o.id < t.id && (&o.name, &o.kind, o.tp, o.power, &o.element, o.players) == (&t.name, &t.kind, t.tp, t.power, &t.element, t.players));
+        all.iter().filter(|t| !learnt.contains(&t.id)).filter_map(|t| Some((t.id, first(t)?.id))).collect()
+    }
+
     pub fn set_player(&mut self, p: &Player) -> Result<(), String> {
         let n = self.unit.len() / UNIT;
         if p.id as usize >= n {
@@ -1094,9 +1135,12 @@ impl Tables {
                 put16(s, at + i * 2, *x);
             }
         }
-        for (i, st) in p.stats.iter().enumerate() {
-            s[0x10 + i * 4..0x13 + i * 4].copy_from_slice(st);
+        let before = s.to_vec();
+        for (i, [first, last, curve]) in STAT_ROWS.into_iter().zip(p.stats) {
+            let row = &mut s[0x10 + i * 4..0x13 + i * 4];
+            row.copy_from_slice(&[first.min(STAT_MOST.max(row[0])), last.min(STAT_MOST.max(row[1])), curve]);
         }
+        keep_training(&before, s);
         for (i, [t, l]) in p.techniques.iter().enumerate() {
             put16(s, 0x2C + i * 4, *t);
             put16(s, 0x2E + i * 4, *l);
@@ -1304,7 +1348,15 @@ pub(crate) fn load_tables(cartridge: &Path) -> Result<Tables, String> {
 }
 
 fn read_edits(dir: &Path) -> Edits {
-    std::fs::read(dir.join("editor.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    let mut edits: Edits = std::fs::read(dir.join("editor.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    if edits.version == 0 {
+        // The mod goes on doing what it did: the values stay on the rows they were written to.
+        for p in &mut edits.players {
+            p.stats = STAT_ROWS.map(|i| p.stats[i]);
+        }
+        edits.version = EDITS_VERSION;
+    }
+    edits
 }
 
 /// The game's tables and the editor mod's changes.
@@ -1339,9 +1391,10 @@ pub fn data_of(game: &Tables, edits: &Edits) -> Result<Data, String> {
     for f in &edits.formations {
         now.set_formation(f)?;
     }
+    let copies: std::collections::HashSet<u16> = game.technique_copies().into_iter().map(|(copy, _)| copy).filter(|id| edits.techniques.iter().all(|t| t.id != *id)).collect();
     Ok(Data {
         players: now.players(),
-        techniques: now.techniques(),
+        techniques: now.techniques().into_iter().filter(|t| !copies.contains(&t.id)).collect(),
         game_players: edits.players.iter().map(|p| game.player(p.id)).collect(),
         game_techniques: edits.techniques.iter().map(|t| game.technique(t.id)).collect(),
         teams: now.teams(),
@@ -1390,7 +1443,7 @@ pub(crate) fn write_changes(game: &Tables, now: &Tables, dir: &Path, rows: bool)
     let name = || vec![0..NAME_SIZE];
     // What only means something together, so that this mod and another one do not make a half of each: a value at
     // level 1 and at level 99, a technique and its level, a player and the shirt, a shop.
-    let stats = [0..6, 8..14].into_iter().chain((0..7).map(|i| 0x10 + i * 4..0x13 + i * 4)).chain((0..4).map(|i| 0x2C + i * 4..0x30 + i * 4)).collect();
+    let stats = [0..6, 8..14].into_iter().chain((0..7).map(|i| 0x10 + i * 4..0x13 + i * 4)).chain((0..4).map(|i| 0x2C + i * 4..0x30 + i * 4)).chain([STAT_TOTAL..STAT_TOTAL + 2]).collect();
     let members = name().into_iter().chain((0..PLACES).map(|i| 0x40 + i * 8..0x43 + i * 8)).collect();
     let tables = [
         (logic, "unitbase.dat", UNIT, 0, vec![0..NAME_SIZE, 0x20..0x20 + NAME_SIZE], vec![0x40..UNIT], &game.unit, &now.unit),
@@ -1478,6 +1531,11 @@ pub fn write_mod_as(game: &Tables, dir: &Path, mut edits: Edits, rows: bool) -> 
     for t in &edits.techniques {
         now.set_technique(t)?;
     }
+    for (copy, of) in game.technique_copies() {
+        if let Some(t) = edits.techniques.iter().find(|t| t.id == of).filter(|_| edits.techniques.iter().all(|t| t.id != copy)) {
+            now.set_technique(&Technique { id: copy, ..t.clone() })?;
+        }
+    }
     for t in &edits.teams {
         now.set_team(t)?;
     }
@@ -1497,6 +1555,7 @@ pub fn write_mod_as(game: &Tables, dir: &Path, mut edits: Edits, rows: bool) -> 
         now.set_formation(f)?;
     }
     // Keep a record only if the tables changed it (a name typed again the same way does not).
+    edits.version = EDITS_VERSION;
     edits.players.retain(|p| {
         let uid = u16_at(&game.uids, p.id as usize * 2);
         let line = |table: &[u8]| price_line(table, game.price_of(p.id)).map(|at| table[at..at + 4].to_vec());
@@ -1933,6 +1992,68 @@ pub(crate) mod tests {
         team.formation = None;
         team.places[2] = [1, 300];
         assert!(t.set_team(&team).is_err());
+    }
+
+    #[test]
+    fn stats_rows_and_limits() {
+        let mut t = tables();
+        for i in 0..7 {
+            t.stat[STAT + 0x10 + i * 4..STAT + 0x13 + i * 4].copy_from_slice(&[10 + i as u8, 50 + i as u8, 1]);
+        }
+        put16(&mut t.stat, STAT + STAT_TOTAL, 525);
+        let game = t.clone();
+        let p = t.player(1);
+        // kick, body, control, guard, speed, stamina, guts from kick, body, guard, control, speed, guts, stamina.
+        assert_eq!(p.stats.map(|s| s[1]), [50, 51, 53, 52, 54, 56, 55]);
+        let mut strong = p.clone();
+        strong.stats[2] = [13, 255, 1];
+        t.set_player(&strong).unwrap();
+        assert_eq!(t.player(1).stats[2], [13, STAT_MOST, 1], "room for the training");
+        assert_eq!(t.stat[STAT + 0x10 + 3 * 4 + 1], STAT_MOST, "control is the fourth row");
+        assert_eq!(u16_at(&t.stat[STAT..], STAT_TOTAL), 525 + STAT_MOST as u16 - 53, "the total leaves the same room");
+        t.set_player(&p).unwrap();
+        assert!(t.stat == game.stat, "back to the game's own");
+        // The game's own value may be past the limit.
+        t.stat[STAT + 0x11] = 230;
+        let high = t.player(1);
+        t.set_player(&high).unwrap();
+        assert_eq!(t.player(1).stats[0][1], 230);
+        put16(&mut t.stat, STAT + STAT_TOTAL, 0);
+        t.set_player(&strong).unwrap();
+        assert_eq!(u16_at(&t.stat[STAT..], STAT_TOTAL), 0, "no end stays no end");
+    }
+
+    #[test]
+    fn edits_of_before_keep_their_bytes() {
+        let dir = std::env::temp_dir().join(format!("ie-edits-before-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut p = tables().player(1);
+        p.stats = std::array::from_fn(|i| [i as u8; 3]);
+        let write = |v: serde_json::Value| std::fs::write(dir.join("editor.json"), v.to_string()).unwrap();
+        write(serde_json::json!({ "players": [p] }));
+        assert_eq!(read_edits(&dir).players[0].stats.map(|s| s[0]), [0, 1, 3, 2, 4, 6, 5]);
+        write(serde_json::json!({ "version": 1, "players": [p] }));
+        assert_eq!(read_edits(&dir).players[0].stats.map(|s| s[0]), [0, 1, 2, 3, 4, 5, 6]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_technique_and_its_copy_change_together() {
+        let dir = std::env::temp_dir().join(format!("ie-copies-{}", std::process::id()));
+        let mut t = tables();
+        let record = t.command[COMMAND..2 * COMMAND].to_vec();
+        t.command.truncate(2 * COMMAND);
+        t.command.extend(record);
+        assert_eq!(t.technique_copies(), [(2, 1)]);
+        let shown = data_of(&t, &Edits::default()).unwrap().techniques;
+        assert_eq!(shown.iter().map(|m| m.id).collect::<Vec<_>>(), [1]);
+        let edits = Edits { techniques: vec![Technique { power: 99, ..t.technique(1) }], ..Default::default() };
+        write_mod_as(&t, &dir, edits, true).unwrap();
+        let doc: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.join("data.json")).unwrap()).unwrap();
+        let rows = &doc["tables"][format!("{LOGIC}/command.dat")]["rows"];
+        assert_eq!(rows["1"], rows["2"]);
+        assert!(rows["1"].is_object());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

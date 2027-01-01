@@ -20,6 +20,10 @@
 .ed-tile-row > span { height: 100%; }
 .ed-tile-row .tile { width: 100%; height: 100%; }
 .ed-mine::after { content: ""; position: absolute; z-index: 1; right: -2px; top: -2px; width: 9px; height: 9px; border-radius: var(--round); background: var(--yellow); box-shadow: 0 0 0 2px var(--cutout); pointer-events: none; }
+.ed .who b i { display: block; margin-top: 1px; font: 400 var(--t-sm)/1.2 var(--f-text); color: var(--mute); overflow: hidden; text-overflow: ellipsis; }
+.ed .who.selected b i { color: var(--white); }
+.ed-spare { color: var(--warn-ink); }
+.ed-teach { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: 9px; }
 .ed .who small em { min-width: 20px; font: 400 var(--t-lg) var(--f-title); color: var(--ink); text-align: right; }
 .ed .who.selected small em { color: var(--white); }
 .ed-pick .ic { flex: none; width: 18px; height: 18px; margin-left: 10px; color: var(--c); --i2: var(--cutout); }

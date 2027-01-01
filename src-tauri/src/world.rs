@@ -47,6 +47,7 @@ const AREA_USE: u16 = 0x4021;
 const LABEL: u16 = 0x4037;
 const CHARACTER: u16 = 0x305A;
 const OPEN_SHOP: u16 = 0x4089;
+const START_MATCH: u16 = 0x2020;
 /// First argument of `AREA_USE`.
 const CHEST: i32 = 4;
 const DOOR: i32 = 6;
@@ -84,6 +85,9 @@ pub struct World {
     #[serde(rename = "statCurves", skip_serializing_if = "Vec::is_empty")]
     pub stat_curves: Vec<Vec<u8>>,
     pub shops: Vec<Counter>,
+    /// IE2: the matches of the story, and the chapter of each. Those left out are started by no scene.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub scenes: Vec<Scene>,
     pub techniques: Vec<Move>,
     /// The teams the player can meet or be, with their line-ups.
     pub teams: Vec<Side>,
@@ -256,6 +260,19 @@ pub struct Counter {
     #[serde(flatten)]
     pub shop: Shop,
     pub place: Option<String>,
+    /// IE2: the only version whose game opens it: "fire" or "ice".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub edition: Option<&'static str>,
+    /// What opens it, when it is not there from the first visit: "chapter10", "credits", or "cybertech" (that team beaten).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub after: Option<&'static str>,
+}
+
+/// A match a scene of the story starts, by its number in the table (`Match::id`), and the chapter of that scene.
+#[derive(Serialize, Debug, Clone, PartialEq)]
+pub struct Scene {
+    pub id: u16,
+    pub chapter: u8,
 }
 
 fn u16_at(d: &[u8], at: usize) -> Option<u16> {
@@ -683,15 +700,69 @@ fn region_of(map: &str) -> usize {
     }
 }
 
-/// The place of an IE2 shop. The three shops of each town are in the order of its rooms (the shop
-/// "Footech - Nara" is the place "Footech" of Nara), the first town's own are known one by one.
+/// The map of an IE2 shop. The scripts that open them (`OPEN_SHOP`) are behind the counters of these maps, or belong to
+/// the shopkeepers of the Fuji forest, to the robot of its laboratory and to M. Veteran.
 fn ie2_shop_place(shop: u16) -> Option<String> {
+    let map = match shop {
+        1 => "mr02i02",
+        2 | 30 => "mr02i07",
+        3 => "mr02i01",
+        4 => "mr02i13",
+        31 => return ie2_shop_place(17),
+        // The three shops of each town are in the order of its rooms.
+        5..=25 => return Some(format!("mr{:02}i{:02}", 9 + (shop - 5) / 3, 1 + (shop - 5) % 3)),
+        26 => "mr16b10",
+        27 => "mr16b07",
+        28 => "mr16b17",
+        29 => "mr07b03",
+        33 | 34 => "mr02i14",
+        35 => "mr16i27",
+        _ => return None,
+    };
+    Some(map.into())
+}
+
+/// The version an IE2 shop is of: three have another stock in each, on a line of their own.
+fn ie2_shop_edition(shop: u16) -> Option<&'static str> {
     match shop {
-        3 => Some("mr02i01".into()),
-        4 => Some("mr02i13".into()),
-        5..=25 => Some(format!("mr{:02}i{:02}", 9 + (shop - 5) / 3, 1 + (shop - 5) % 3)),
+        2 | 17 | 33 => Some("fire"),
+        30 | 31 | 34 => Some("ice"),
         _ => None,
     }
+}
+
+/// What opens an IE2 shop that is not there from the start of its town (Counter::after).
+fn ie2_shop_after(shop: u16) -> Option<&'static str> {
+    match shop {
+        1 => Some("cybertech"), // the shopping street is on the town's map once that team is beaten at the North Peak
+        2 | 30 | 33 | 34 => Some("chapter10"),
+        29 => Some("credits"),
+        _ => None,
+    }
+}
+
+/// The chapter of an IE2 scene, from its script's number: 22CCssss, or 2250ccss and 2251ccss for those of one version.
+fn chapter_of_scene(script: u32) -> Option<u8> {
+    let chapter = match script / 10_000 {
+        2250 | 2251 => script % 10_000 / 100,
+        n @ 2201..=2212 => n - 2200,
+        _ => return None,
+    };
+    (1..=12).contains(&chapter).then_some(chapter as u8)
+}
+
+/// The matches the scenes of IE2's story start, each at its first scene.
+fn ie2_scenes(scripts: &Pack) -> Vec<Scene> {
+    let mut out: Vec<Scene> = Vec::new();
+    for (number, chapter) in scripts.numbers().into_iter().filter_map(|n| Some((n, chapter_of_scene(n)?))) {
+        let Some(script) = scripts.get(number) else { continue };
+        for id in records(&script).0.iter().filter(|r| r.op == START_MATCH && r.args.len() == 1).filter_map(|r| u16::try_from(r.int(0)?).ok()) {
+            if out.iter().all(|m| m.id != id) {
+                out.push(Scene { id, chapter });
+            }
+        }
+    }
+    out
 }
 
 /// The map of each IE1 shop: the script that opens it is numbered like its map's.
@@ -881,6 +952,9 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
     let mut world = build(source, region);
     move_details::fill(&mut world.techniques, &tables.command, &tables.strs, &[], false);
     world.stat_curves = stat_curves::read(&files.file("data_iz/logic/status_up.dat").unwrap_or_default());
+    if layout == Layout::Ie2 {
+        world.scenes = ie2_scenes(&scripts);
+    }
     let words = files.file(&format!("{}/item.STR", tables.logic_dir())).unwrap_or_default();
     let effects = files.file(&format!("{}/i_detail.dat", tables.logic_dir())).unwrap_or_default();
     world.item_details = item_details::details(&world.items, &tables.item, &words, &effects, false);
@@ -958,7 +1032,8 @@ fn build(source: Source, region: impl Fn(&str) -> String) -> World {
         player
     });
     let players: Vec<Scouted> = players.filter(|p| !p.spots.is_empty() || !left_over(japanese, &p.name)).collect();
-    let shops: Vec<Counter> = shops.into_iter().map(|(shop, map)| Counter { place: map.and_then(|m| place_of.get(&m).cloned()), shop }).collect();
+    let of_ie2 = |of: fn(u16) -> Option<&'static str>, shop: &Shop| (game == "ie2").then(|| of(shop.id)).flatten();
+    let shops: Vec<Counter> = shops.into_iter().map(|(shop, map)| Counter { place: map.and_then(|m| place_of.get(&m).cloned()), edition: of_ie2(ie2_shop_edition, &shop), after: of_ie2(ie2_shop_after, &shop), shop }).collect();
 
     // A map with nothing in it, no shop and no way in is a scene of the story.
     let used: HashSet<String> = places.iter().flat_map(|p| p.exits.iter().map(|e| e.to.clone())).chain(players.iter().flat_map(|p| p.spots.iter().map(|s| s.place.clone()))).chain(shops.iter().filter_map(|s| s.place.clone())).collect();
@@ -977,7 +1052,7 @@ fn build(source: Source, region: impl Fn(&str) -> String) -> World {
 
     techniques.retain(|t| !t.name.is_empty());
     teams.retain(|t| !left_over(japanese, &t.name));
-    World { game, shops, items: known_items(items, japanese), item_art: None, item_details: BTreeMap::new(), stat_curves: Vec::new(), techniques, teams, places, players, people }
+    World { game, shops, items: known_items(items, japanese), item_art: None, item_details: BTreeMap::new(), stat_curves: Vec::new(), scenes: Vec::new(), techniques, teams, places, players, people }
 }
 
 /// A name left in Japanese on a cartridge in another language: a record its game never shows.
@@ -1264,7 +1339,11 @@ mod tests {
         assert_eq!([region_of("mr02b02"), region_of("mr09b01"), region_of("mr16i20"), region_of("mr17d00"), region_of("mr99i03")], [1, 2, 9, 6, 0]);
         assert_eq!(ie2_shop_place(5).as_deref(), Some("mr09i01"));
         assert_eq!(ie2_shop_place(25).as_deref(), Some("mr15i03"));
-        assert_eq!(ie2_shop_place(26), None);
+        assert_eq!([1, 2, 30, 17, 31, 27].map(|n| ie2_shop_place(n).unwrap()), ["mr02i02", "mr02i07", "mr02i07", "mr13i01", "mr13i01", "mr16b07"]);
+        assert_eq!([ie2_shop_place(0), ie2_shop_place(32), ie2_shop_place(36)], [None, None, None]);
+        assert_eq!((ie2_shop_edition(2), ie2_shop_edition(30), ie2_shop_edition(1)), (Some("fire"), Some("ice"), None));
+        assert_eq!((ie2_shop_after(1), ie2_shop_after(5)), (Some("cybertech"), None));
+        assert_eq!([22_101_200, 22_501_102, 22_510_201, 25_030_702, 29_010_000].map(chapter_of_scene), [Some(10), Some(11), Some(2), None, None]);
         assert!(left_over(false, "\u{7194}\u{8840}") && !left_over(true, "\u{7194}\u{8840}") && !left_over(false, "Épée"));
     }
 
@@ -1322,6 +1401,10 @@ mod tests {
         assert!(w.players.iter().filter(|p| p.stats.len() == 9 && p.growth.len() == 9).count() * 100 >= named_players * 95, "player-specific growth indices");
         let chests: usize = w.places.iter().map(|p| p.chests.len()).sum();
         println!("{} in {:?}: {} places, {} players, {spots} spots, {chests} chests, {} characters", w.game, start.elapsed(), w.places.len(), w.players.len(), w.people.len());
+        if w.game == "ie2" {
+            let chapter = |id: u16| w.scenes.iter().find(|m| m.id == id).map(|m| m.chapter);
+            assert_eq!((chapter(11), chapter(28), chapter(34)), (Some(10), Some(10), None), "the three matches against the Dark Emperors");
+        }
         assert!(w.people.len() > 20, "the characters of the story");
         let art = w.item_art.as_ref().expect("item icons from the cartridge");
         let shown = w.items.iter().filter(|i| art.by_item.contains_key(&i.id)).count();

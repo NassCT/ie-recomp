@@ -286,7 +286,13 @@ export interface WorldPlayer {
 }
 /** A character of the story: where the scripts of the maps place them, one spot or another as the story goes. */
 export interface WorldPerson { uid: number; name: string; spots: { place: string; at: MapPoint }[] }
-export interface WorldShop extends Shop { place: string | null }
+export interface WorldShop extends Shop {
+  place: string | null;
+  /** IE2: the only version whose game opens it, and what opens it when it is not there from the first visit. */
+  edition?: "fire" | "ice"; after?: "chapter10" | "credits" | "cybertech";
+}
+/** IE2: a match a scene of the story starts, by its number in the game's table, and the scene's chapter. */
+export interface WorldScene { id: number; chapter: number }
 /** A special technique; `players`: how many it takes. */
 export interface WorldMove {
   id: number; name: string; kind: string; element: Element; tp: number; power: number; players: number;
@@ -306,7 +312,7 @@ export interface WorldItemDetail {
   /** FP, TP, kick, body, control, guard, speed, stamina and guts (signed). */
   bonuses?: number[];
 }
-export interface World { itemArt?: WorldItemArt; itemDetails?: Record<number, WorldItemDetail>; statCurves?: number[][]; game: string; places: WorldPlace[]; players: WorldPlayer[]; people: WorldPerson[]; items: Item[]; shops: WorldShop[]; techniques: WorldMove[]; teams: WorldTeam[] }
+export interface World { itemArt?: WorldItemArt; itemDetails?: Record<number, WorldItemDetail>; statCurves?: number[][]; game: string; places: WorldPlace[]; players: WorldPlayer[]; people: WorldPerson[]; items: Item[]; shops: WorldShop[]; scenes?: WorldScene[]; techniques: WorldMove[]; teams: WorldTeam[] }
 
 export interface EditorData {
   players: Player[]; techniques: Technique[]; teams: Team[];

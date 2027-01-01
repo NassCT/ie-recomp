@@ -475,12 +475,6 @@
   .toast { position: fixed; left: 14px; right: 14px; bottom: calc(var(--touch-vp-bottom, 0px) + 78px + env(safe-area-inset-bottom)); max-width: none; z-index: 90; }
 }
 
-/* A phone held upright: in the editor's list of matches the opponent's name keeps the width, the number and the
-   level are one above the other. */
-@media (max-width: 480px) {
-  .ed .wk-lines .who small:has(em) { flex-direction: column; align-items: flex-end; gap: 1px; }
-}
-
 /* A narrow portrait phone still has four useful tabs and real labels. The
    compact wordmark makes room for all controls; no feature is clipped. */
 @media (max-width: 360px) {

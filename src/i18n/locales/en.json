@@ -2096,7 +2096,24 @@
     "scenePlayerMissing_other": "Missing from this team (named by a match cutscene): {{players}}. Removing them can crash the game.",
     "sceneUnknownMissing_one": "Removed from a team with an unknown match script: {{players}}. This can crash the game at kick-off.",
     "sceneUnknownMissing_other": "Removed from a team with an unknown match script: {{players}}. This can crash the game at kick-off.",
-    "ie3OpponentScript": "Changing the opponent automatically switches the pre-match talk to the friendly script so the game does not crash."
+    "ie3OpponentScript": "Changing the opponent automatically switches the pre-match talk to the friendly script so the game does not crash.",
+    "shopsDistrict": "Shops",
+    "spareItem": "Unused by the game: take it out",
+    "chapter": "Chapter {{number}}",
+    "offStory": "Outside the story",
+    "fromHalf": "resumed in the 2nd half",
+    "teach": "Put them in my save",
+    "teachHint": "Each technique of the game you replaced gives its place to the new one in the chosen save. A copy of the save is made first.",
+    "teachDone": "Done in the chosen save. A copy of the save before is kept.",
+    "teachNone": "Nothing to replace: this player has not learnt the techniques you changed, or already has the new ones.",
+    "teachAbsent": "This player is not in the chosen save.",
+    "recruitedHint": "A player already in your team is replaced by a substitute, unless the match has “{{option}}” on.",
+    "statNote": "A statistic stops at 205: training adds up to 50, and the game starts again from 0 past 255. It changes in a started game too, the next time the game is launched.",
+    "shopAfter": {
+      "chapter10": "Open from chapter 10",
+      "credits": "Open after the credits",
+      "cybertech": "Its street opens once {{team}} is beaten in a friendly match"
+    }
   },
   "saveEdit": {
     "button": "Edit this save",

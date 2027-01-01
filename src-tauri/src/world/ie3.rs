@@ -602,7 +602,7 @@ mod tests {
             assert_eq!(w.players.iter().map(|p| p.search).collect::<Vec<_>>(), [Some(if maps == "mr" { [5, 60] } else { [12, 0] }), None], "a transfer, then a player of the relations map; Bob waits nowhere");
             assert_eq!(w.techniques.iter().map(|m| (m.id, m.name.as_str(), m.kind.as_str(), m.tp, m.power)).collect::<Vec<_>>(), [(1, "Test shot", "shoot", 12, 60)], "techniques are available in the wiki");
             assert_eq!(w.items.iter().map(|i| (i.id, i.name.as_str(), i.kind.as_str(), i.value, i.price)).collect::<Vec<_>>(), [(1, "Juice", "drink", 0, 45), (2, "Shot", "manual", 328, 1600), (3, "Plan", "tactic", 0, 0)]);
-            assert_eq!(w.shops, [Counter { shop: Shop { id: 1, name: "Corner shop".into(), items: vec![1, 2, 3] }, place: Some("mr09i01".into()) }, Counter { shop: Shop { id: 2, name: "Pedlar".into(), items: vec![1] }, place: Some("mr09b01".into()) }]);
+            assert_eq!(w.shops, [Counter { shop: Shop { id: 1, name: "Corner shop".into(), items: vec![1, 2, 3] }, place: Some("mr09i01".into()), edition: None, after: None }, Counter { shop: Shop { id: 2, name: "Pedlar".into(), items: vec![1] }, place: Some("mr09b01".into()), edition: None, after: None }]);
             let at = |place: &str, at| Spot { place: place.into(), at };
             assert_eq!(w.people, [Person { uid: 9, name: "Bob".into(), spots: vec![at("mr09b01", Some([104.0, 54.0]))] }, Person { uid: 1732, name: "Pedlar".into(), spots: vec![at("mr09b01", Some([102.0, 52.0])), at("mr09i01", None)] }]);
             assert!(picture(&mut romfs, "mr09b01").unwrap().starts_with(b"\x89PNG"));

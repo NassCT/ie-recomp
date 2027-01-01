@@ -2096,7 +2096,24 @@
     "scenePlayerMissing_other": "Fehlen in diesem Team (in einer Spiel-Zwischensequenz verwendet): {{players}}. Das Entfernen kann das Spiel abstürzen lassen.",
     "sceneUnknownMissing_one": "Aus einem Team mit unbekanntem Spielskript entfernt: {{players}}. Dies kann das Spiel beim Anstoß abstürzen lassen.",
     "sceneUnknownMissing_other": "Aus einem Team mit unbekanntem Spielskript entfernt: {{players}}. Dies kann das Spiel beim Anstoß abstürzen lassen.",
-    "ie3OpponentScript": "Wenn du den Gegner änderst, wechselt das Vorgespräch automatisch auf das Freundschaftsspiel-Skript, damit das Spiel nicht abstürzt."
+    "ie3OpponentScript": "Wenn du den Gegner änderst, wechselt das Vorgespräch automatisch auf das Freundschaftsspiel-Skript, damit das Spiel nicht abstürzt.",
+    "shopsDistrict": "Geschäfte",
+    "spareItem": "Vom Spiel nicht benutzt: nimm es heraus",
+    "chapter": "Kapitel {{number}}",
+    "offStory": "Außerhalb der Geschichte",
+    "fromHalf": "Fortsetzung in der 2. Halbzeit",
+    "teach": "In meinen Spielstand übernehmen",
+    "teachHint": "Im gewählten Spielstand macht jede ersetzte Technik des Spiels der neuen Platz. Vorher wird eine Kopie des Spielstands angelegt.",
+    "teachDone": "Im gewählten Spielstand erledigt. Eine Kopie des vorherigen bleibt erhalten.",
+    "teachNone": "Nichts zu ersetzen: Dieser Spieler hat die geänderten Techniken nicht erlernt oder kann die neuen schon.",
+    "teachAbsent": "Dieser Spieler ist nicht im gewählten Spielstand.",
+    "recruitedHint": "Ein Spieler, der schon in deinem Team ist, wird durch einen Ersatzspieler ersetzt, außer das Spiel hat „{{option}}“.",
+    "statNote": "Ein Wert endet bei 205: Training bringt bis zu 50 dazu, und über 255 beginnt das Spiel wieder bei 0. Er ändert sich auch in einem begonnenen Spielstand, beim nächsten Spielstart.",
+    "shopAfter": {
+      "chapter10": "Ab Kapitel 10 geöffnet",
+      "credits": "Nach dem Abspann geöffnet",
+      "cybertech": "Ihre Straße öffnet, sobald {{team}} im Freundschaftsspiel besiegt ist"
+    }
   },
   "saveEdit": {
     "button": "Diesen Spielstand bearbeiten",

@@ -7,6 +7,9 @@ import { SaveEditor } from "../../components/SaveEditor";
 import { Sk } from "../../components/ui";
 import { Icon, type FilledName } from "../../icons/Icon";
 import type { Element, Save } from "../../data/types";
+import { SAVES_CHANGED } from "../../lib/cloud";
+import { readSave, taughtSlots, writeSave } from "../../data/saveEdit";
+import { errorText } from "../../lib/errors";
 import { sameValue } from "../../lib/editor3ds";
 import type { EditedPlayer } from "../../lib/editorBook";
 import { GROWTH } from "../../lib/editorRules";
@@ -35,9 +38,9 @@ export function PlayersTab({ gameCode, save, running }: { gameCode: string; save
     const v = of(p), g = of(was);
     return (
       <div className="ed-st" key={key}><Icon name={icon} /><span>{name}</span>
-        <Num value={v[0]} max={most} label={`${name}, ${lv[0]}`} changed={v[0] !== g[0]} disabled={locked} onChange={(n) => set(`${key}0`, (x) => { of(x)[0] = n; })} />
-        <Range values={[v[0], v[1]]} before={[g[0], g[1]]} max={Math.max(scale, v[0], v[1])} labels={lv.map((l) => `${name}, ${l}`)} disabled={locked} onChange={(i, n) => set(`${key}${i}`, (x) => { of(x)[i] = n; })} />
-        <Num value={v[1]} max={most} label={`${name}, ${lv[1]}`} changed={v[1] !== g[1]} disabled={locked} onChange={(n) => set(`${key}1`, (x) => { of(x)[1] = n; })} />
+        <Num value={v[0]} max={Math.max(v[0], Math.min(most, v[1]))} label={`${name}, ${lv[0]}`} changed={v[0] !== g[0]} disabled={locked} onChange={(n) => set(`${key}0`, (x) => { of(x)[0] = n; })} />
+        <Range values={[v[0], v[1]]} before={[g[0], g[1]]} max={Math.max(scale, v[0], v[1])} labels={lv.map((l) => `${name}, ${l}`)} disabled={locked} onChange={(i, n) => set(`${key}${i}`, (x) => { const r = of(x); r[i] = Math.min(Math.max(most, v[i]), i ? Math.max(n, r[0]) : Math.min(n, r[1])); })} />
+        <Num value={v[1]} min={Math.min(v[0], v[1])} max={most} label={`${name}, ${lv[1]}`} changed={v[1] !== g[1]} disabled={locked} onChange={(n) => set(`${key}1`, (x) => { of(x)[1] = n; })} />
         <Choice value={v[2]} label={`${name}, ${t("editor.peak")}`} disabled={locked} options={[...(GROWTH.some(([c]) => c === v[2]) ? [] : [[v[2], "–"] as const]), ...GROWTH.map(([c, level]) => [c, `${level}`] as const)]} onChange={(n) => set(`${key}2`, (x) => { of(x)[2] = Number(n); })} />
       </div>
     );
@@ -46,7 +49,7 @@ export function PlayersTab({ gameCode, save, running }: { gameCode: string; save
   return (
     <div className="wk-body ed-body">
       {slot === null ? <PlayerColumn on={p.id} onPick={(x) => pick(x.id)} />
-        : <MoveColumn on={p.techniques[slot][0]} choosing={{ title: t("editor.pickMove"), onClose: () => choose(null) }}
+        : <MoveColumn gameCode={gameCode} on={p.techniques[slot][0]} choosing={{ title: t("editor.pickMove"), onClose: () => choose(null) }}
           first={p.techniques[slot][0] > 0 && <Sk size="sm" onClick={() => { set("", (x) => { x.techniques[slot] = [0, 0]; }); choose(null); }}>{t("editor.noMove")}</Sk>}
           onPick={(m) => { set("", (x) => { x.techniques[slot] = [m.id, x.techniques[slot][1] || 1]; }); choose(null); }} />}
       <div className="ed-sheet ed-record" tabIndex={-1} key={p.id}>
@@ -70,6 +73,7 @@ export function PlayersTab({ gameCode, save, running }: { gameCode: string; save
           <div className="ed-st ed-st-head"><b>{t("wiki.stats")}</b><small>{lv[0]}</small><i /><small>{lv[1]}</small><small title={t("editor.peakHelp")}>{t("editor.peak")}</small></div>
           {row("fp", "heart", t("editor.fp"), (x) => x.fp, book.most.points, 255)}{row("tp", "technique", t("editor.tp"), (x) => x.tp, book.most.points, 255)}
           {statKeys.map((k, i) => row(k, statIcons[i], t(`editor.stats.${k}`), (x) => x.stats[i], book.most.stat, 110))}
+          {book.game !== "ie3" && <p className="ed-note">{t("editor.statNote")}</p>}
         </div>}
         <div className="vp ed-panel ed-learnt">
           {p.techniques.length > 0 && <Group title={t("editor.learns")}>
@@ -85,7 +89,7 @@ export function PlayersTab({ gameCode, save, running }: { gameCode: string; save
               );
             })}</div>
             {p.techniques.some(([id]) => id > 0) && <p className="ed-note">{t("editor.learntNote")}</p>}
-            {save && book.game !== "ie3" && <Sk size="sm" icon="save" disabled={running} onClick={() => setKnown(true)}>{t("editor.knownEdit")}</Sk>}
+            {save && book.game !== "ie3" && <Teach key={p.uid} gameCode={gameCode} save={save} running={running} player={p} was={was} onEdit={() => setKnown(true)} />}
           </Group>}
           {(p.transfer || p.search) && <Group title={t("editor.recruit")}>
             {(["transfer", "search"] as const).map((k) => p[k] && (
@@ -107,6 +111,30 @@ export function PlayersTab({ gameCode, save, running }: { gameCode: string; save
       </>, document.querySelector(".app") ?? document.body)}
     </div>
   );
+}
+
+/** A save keeps the techniques learned: the ones of the mod are put there only when asked. */
+function Teach({ gameCode, save, running, player, was, onEdit }: { gameCode: string; save: Save; running: boolean; player: EditedPlayer; was: EditedPlayer; onEdit: () => void }) {
+  const { t, i18n } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [said, say] = useState<{ text: string; error?: boolean } | null>(null);
+  const teach = async () => {
+    setBusy(true); say(null);
+    try {
+      const known = (await readSave(save.id, i18n.language, gameCode)).players.find((x) => x.uid === player.uid);
+      const slots = known?.techniques && taughtSlots(known.techniques, was.techniques, player.techniques);
+      if (slots) {
+        await writeSave(save.id, { items: [], levels: [], techniques: [[player.uid, slots]] }, i18n.language, gameCode);
+        window.dispatchEvent(new Event(SAVES_CHANGED));
+      }
+      say({ text: t(!known ? "editor.teachAbsent" : slots ? "editor.teachDone" : "editor.teachNone") });
+    } catch (e) { say({ text: errorText(e, t), error: true }); } finally { setBusy(false); }
+  };
+  return <>
+    <div className="ed-teach">{!sameValue(player.techniques.map(([id]) => id), was.techniques.map(([id]) => id)) && <Sk size="sm" icon="save" disabled={running || busy} title={t("editor.teachHint")} onClick={() => void teach()}>{t("editor.teach")}</Sk>}
+      <Sk size="sm" icon="pen" disabled={running || busy} onClick={onEdit}>{t("editor.knownEdit")}</Sk></div>
+    {said && <p className={`ed-note${said.error ? " ed-warn" : ""}`} role={said.error ? "alert" : "status"}>{said.text}</p>}
+  </>;
 }
 
 /** The teams the player is in. */

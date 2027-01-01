@@ -200,9 +200,9 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways, 
       <div className="wk ed" inert={busy} aria-busy={busy}>
         {tab === "players" && <PlayersTab gameCode={game.id} save={chosenSave} running={running} />}
         {tab === "teams" && <TeamsTab />}
-        {tab === "matches" && <MatchesTab />}
-        {tab === "moves" && <MovesTab />}
-        {tab === "shops" && <ShopsTab gameCode={game.id} />}
+        {tab === "matches" && <MatchesTab gameCode={game.id} />}
+        {tab === "moves" && <MovesTab gameCode={game.id} />}
+        {tab === "shops" && <ShopsTab game={game} />}
         {tab === "changes" && <ChangesTab onResetAll={resetAll} />}
       </div>
       <div className="work-bar editor-work-bar">
