@@ -588,6 +588,10 @@ fn write_text_for_platform(text: &str, changes: &BTreeMap<String, String>, is_3d
         if is_3ds && id == "video.camera_zoom" {
             out = ini_set(&out, "video", "zoom_starts_at", "100");
         }
+        // Chosen here, so IE3 no longer takes its first save's own level in its place.
+        if is_3ds && LEVELS.contains(&id.as_str()) && read_text_for_platform(text, true, phone).get(id) != Some(&value) {
+            out = levels_chosen(&out);
+        }
     }
     // The game would read an older wide layout again as widescreen: the file says it the new way.
     if let Some(wide) = old_wide(&out).filter(|_| !phone) {
@@ -614,6 +618,19 @@ fn write_text_for_platform(text: &str, changes: &BTreeMap<String, String>, is_3d
         out = ini_set(&out, "keyboard", "by_position", "true");
     }
     Ok(out)
+}
+
+/// The two levels IE3 has as well, in its save: it takes them from the first one loaded, unless they were chosen.
+const LEVELS: [&str; 2] = ["audio.music_volume", "audio.effects_volume"];
+
+fn levels_chosen(text: &str) -> String {
+    ini_set(text, "audio", "game_levels_read", "true")
+}
+
+/// `text`, for a version of IE3 that gets its settings from `source`: its levels are chosen once they are there.
+fn with_levels_chosen(text: String, is_3ds: bool, source: &str) -> String {
+    let there = ini_get(source, "audio", "game_levels_read").is_some_and(|v| v.eq_ignore_ascii_case("true"));
+    if is_3ds && there { levels_chosen(&text) } else { text }
 }
 
 pub fn read_for(root: &Path, current: &crate::cartridge::Version) -> BTreeMap<String, String> {
@@ -648,7 +665,8 @@ fn propagate(root: &Path, current: &crate::cartridge::Version, changes: &BTreeMa
     }
     let common: BTreeMap<String, String> = changes.iter().filter(|(id, _)| for_all_games(id)).map(|(k, v)| (k.clone(), v.clone())).collect();
     // The same controls as the other console names them, for its games.
-    let now = read_text_for(&std::fs::read_to_string(ini_of(root, current)).unwrap_or_default(), current.is_3ds());
+    let source = std::fs::read_to_string(ini_of(root, current)).unwrap_or_default();
+    let now = read_text_for(&source, current.is_3ds());
     let other_console = for_other_console(&common, &now, current.is_3ds());
     for v in versions().iter().filter(|v| v.code != current.code) {
         let to_apply = if v.is_3ds() != current.is_3ds() {
@@ -663,7 +681,7 @@ fn propagate(root: &Path, current: &crate::cartridge::Version, changes: &BTreeMa
         }
         let other = ini_of(root, v);
         let Ok(text) = std::fs::read_to_string(&other) else { continue };
-        let out = write_accepted(&text, to_apply, v.is_3ds())?;
+        let out = with_levels_chosen(write_accepted(&text, to_apply, v.is_3ds())?, v.is_3ds(), &source);
         if out != text {
             crate::paths::write_whole(&other, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", other.display()).detail(e)))?;
         }
@@ -808,12 +826,12 @@ pub fn seed_shared(root: &Path, current: &crate::cartridge::Version) -> Result<(
                     changes = for_other_console(&changes, &read_text_for(&text, v.is_3ds()), v.is_3ds());
                 }
                 let modified = std::fs::metadata(&p).and_then(|m| m.modified()).ok()?;
-                (!changes.is_empty()).then_some((modified, changes))
+                (!changes.is_empty()).then_some((modified, changes, text))
             })
-            .max_by_key(|(modified, _)| *modified)
+            .max_by_key(|(modified, ..)| *modified)
     };
-    let Some((_, changes)) = newest(true).or_else(|| newest(false)) else { return Ok(()) };
-    let out = write_accepted(&text, &changes, current.is_3ds())?;
+    let Some((_, changes, source)) = newest(true).or_else(|| newest(false)) else { return Ok(()) };
+    let out = with_levels_chosen(write_accepted(&text, &changes, current.is_3ds())?, current.is_3ds(), &source);
     std::fs::create_dir_all(root).map_err(|e| String::from(fail("fs.writeFailed").with("path", root.display()).detail(e)))?;
     crate::paths::write_whole(&path, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)))
 }
@@ -833,6 +851,18 @@ mod tests {
             let out = for_other_console(&changes, &BTreeMap::new(), from_3ds);
             assert_eq!(out, one("audio.volume", "40"));
         }
+    }
+
+    #[test]
+    fn a_level_chosen_is_not_taken_from_the_save() {
+        let chosen = |text: &str| ini_get(text, "audio", "game_levels_read").is_some();
+        let set = |text: &str, v: &str, is_3ds| write_text_for(text, &one("audio.effects_volume", v), is_3ds).unwrap();
+        assert!(chosen(&set("", "60", true)) && !chosen(&set("", "60", false)));
+        assert!(chosen(&set("[audio]\neffects_volume = 80\n", "100", true)), "back to 100 is a choice");
+        assert!(!chosen(&set("", "100", true)), "a DS game's file that holds the start value says nothing");
+        let taken = "[audio]\ngame_levels_read = true\n";
+        assert!(chosen(&with_levels_chosen(String::new(), true, taken)) && !chosen(&with_levels_chosen(String::new(), false, taken)));
+        assert!(!chosen(&with_levels_chosen(String::new(), true, "")));
     }
 
     #[test]

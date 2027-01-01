@@ -974,7 +974,7 @@
       "autoConditional": "Smussa i bordi con un renderer compatibile. Auto può ripiegare su un altro renderer.",
       "name": "Bordi levigati",
       "desc": "Ammorbidisce i bordi a scaletta del 3D.",
-      "needs": "Serve Direct3D 12, Vulkan o Metal: scegline uno in Renderer, poi riavvia il gioco."
+      "needs": "Serve Direct3D 12, Vulkan o Metal: scegline uno in Motore di rendering, poi riavvia il gioco."
     },
     "stylus": {
       "title": "Touch screen con il controller",
