@@ -792,8 +792,21 @@ fn place_toolchain(tools: &Path, dir: &str, cancel: &AtomicBool, unpack: impl Fn
         go_on(cancel)?;
         return Ok(Err(e));
     }
-    let placed = patience::clear(&place).and_then(|()| patience::rename(&fresh.join(dir), &place));
+    // The one there steps aside whole: taken away file by file, one still held would leave a compiler with holes.
+    let old = tools.join("old");
+    let placed = patience::clear(&old).and_then(|()| match patience::rename(&place, &old) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        done => done,
+    });
+    let placed = placed.and_then(|()| {
+        patience::rename(&fresh.join(dir), &place).inspect_err(|_| {
+            let _ = patience::rename(&old, &place);
+        })
+    });
     let _ = patience::clear(&fresh);
+    if placed.is_ok() {
+        let _ = patience::clear(&old);
+    }
     placed.map_err(|e| write_failed(&place, e))?;
     Ok(Ok(()))
 }
@@ -822,6 +835,9 @@ pub(crate) fn toolchain_again(paths: &Paths, spec_path: &Path, error: &str, repo
         // Only in doubt, and it cannot be replaced: what failed first is what to say.
         Err(e) if state.is_none() && !is_cancelled(&e) => {
             log(paths, &format!("[compiler] not installed again: {e}"));
+            let tools = paths.local.join("tools");
+            let _ = patience::clear(&tools.join("parts"));
+            let _ = std::fs::remove_file(tools.join(format!("{}.zip.part", spec.dir)));
             Ok(false)
         }
         Err(e) => Err(e),
@@ -832,7 +848,7 @@ pub(crate) fn toolchain_again(paths: &Paths, spec_path: &Path, error: &str, repo
 pub(crate) fn ensure_toolchain_from(paths: &Paths, spec_path: &Path, report: Report, cancel: &AtomicBool) -> Result<(), String> {
     let parsed = parse_toolchain_spec(&read(spec_path))?;
     let place = paths.local.join("tools").join(&parsed.dir);
-    // The .zip still there ("download.zip" up to 0.1.35): unpacking it was cut short.
+    // The .zip an earlier launcher left ("download.zip" up to 0.1.35): unpacking it was cut short.
     let cut_short = [format!("{}.zip", parsed.dir), "download.zip".into()].iter().any(|n| paths.local.join("tools").join(n).exists());
     if compilers(&place) && !cut_short {
         step(report, "installCompiler", -1.0);
@@ -853,7 +869,7 @@ fn install_toolchain(paths: &Paths, parsed: &ToolchainSpec, report: Report, canc
     let place = paths.local.join("tools").join(&parsed.dir);
     let tools = paths.local.join("tools");
     // Each compiler its own: the two kits may pin different ones.
-    let zip = tools.join(format!("{}.zip", parsed.dir));
+    let mut zip = tools.join(format!("{}.zip", parsed.dir));
     let sum = |p: &Path| -> String {
         use sha2::Digest;
         patience::patiently(|| std::fs::File::open(p))
@@ -875,6 +891,10 @@ fn install_toolchain(paths: &Paths, parsed: &ToolchainSpec, report: Report, canc
         }
     }
     std::fs::create_dir_all(&tools).map_err(|e| write_failed(&tools, e))?;
+    // Another name than an earlier launcher's, which says the compiler there is not whole.
+    if !zip.exists() {
+        zip = tools.join(format!("{}.zip.part", parsed.dir));
+    }
     // A whole archive begun by an earlier launcher goes on; else only the parts a game needs.
     if !zip.exists() {
         if let Some((size, parts)) = crate::toolchain_parts::of(&parsed.sha256) {
