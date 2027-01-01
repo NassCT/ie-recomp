@@ -198,6 +198,7 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways, 
       <div className="page work"><ModsMenu on={tab} ways={{ ...ways, onEditor: choose }} tabs={shown} changes={total} into={main} />
       <div className="vp work-main" ref={main}>
       <div className="wk ed" inert={busy} aria-busy={busy}>
+        <h2 className="sr-only">{t(shown.find(([k]) => k === tab)![2])}</h2>
         {tab === "players" && <PlayersTab gameCode={game.id} save={chosenSave} running={running} />}
         {tab === "teams" && <TeamsTab />}
         {tab === "matches" && <MatchesTab />}
