@@ -773,6 +773,7 @@
       },
       "dpad": "Steuerkreuz",
       "help": {
+        "menu": "Mit dem Controller öffnen es auch View + Menu zusammen gedrückt (Share + Options, − und +).",
         "fast_forward": "Lässt das Spiel beim Gedrückthalten mehrfach schneller laufen (Tempo im Pausenmenü unter Allgemein).",
         "fast_forward_toggle": "Schaltet Vorspulen ein oder aus.",
         "turbo": "Drückt beim Gedrückthalten wiederholt A, um Dialoge schnell durchzugehen.",

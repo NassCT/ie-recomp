@@ -540,6 +540,7 @@
       },
       "dpad": "D-pad",
       "help": {
+        "menu": "Na kontrolerze otwierają je też View + Menu naciśnięte razem (Share + Options, − i +).",
         "fast_forward": "Podczas przytrzymania tej opcji gra działa kilkakrotnie szybciej (prędkość można ustawić w menu pauzy, w sekcji Ogólne).",
         "fast_forward_toggle": "Włącza lub wyłącza funkcję przewijania do przodu.",
         "turbo": "Naciska A raz za razem, gdy jest przytrzymany, aby szybko przejść przez dialogi.",

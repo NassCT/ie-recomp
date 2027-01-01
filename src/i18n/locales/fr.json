@@ -773,6 +773,7 @@
       },
       "dpad": "Croix",
       "help": {
+        "menu": "À la manette, View + Menu pressés ensemble l'ouvrent aussi (Share + Options, − et +).",
         "fast_forward": "Fait tourner le jeu plusieurs fois plus vite tant qu’on maintient (la vitesse est dans le menu pause, Général).",
         "fast_forward_toggle": "Active ou désactive l’accélération.",
         "turbo": "Appuie sur A en boucle tant qu’on maintient, pour faire défiler les dialogues vite.",

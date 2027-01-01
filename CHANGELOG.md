@@ -14,6 +14,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ### Added
 - **The whole launcher with a controller alone** (roadmap 2.3, 2.4): every page, list, slider and message can be reached and left, with the yellow ring always shown; checked at 1280×800.
   - Press A on a text field: a keyboard appears on the screen (the layout, accents and signs of the launcher's language). Choosing a cartridge, a save or a folder opens the launcher's own list of files instead of the system's window, which a controller cannot use.
+  - Settings › Controls says how to open the pause menu when Steam keeps the Xbox / PS / Home button: View + Menu together.
   - While the game is in front, the launcher behind it no longer reacts to the controller, and a button still held when the game closes does nothing until it is released.
 - **IE3 editor: the titles of the match music, a team's boots and gloves, and where each shop is** (roadmap 4.3.b, 7.6): read from the cartridge. Shops of different quarters share a name (seven « Magic Moves »): the list shows the quarter, and the search finds it.
 - **Hidden friends' teams: an Inazuma Eleven 3 team brings its tournament** (roadmap 4.9): the friend's first tournament comes in the team file and goes in a free place among the player's own, never over one. A file whose tournament has values the game does not know is refused.

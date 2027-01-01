@@ -773,6 +773,7 @@
       },
       "dpad": "Croce direzionale",
       "help": {
+        "menu": "Con il controller lo aprono anche View + Menu premuti insieme (Share + Options, − e +).",
         "fast_forward": "Fa andare il gioco più volte più veloce finché lo tieni premuto (la velocità è nel menu di pausa, Generale).",
         "fast_forward_toggle": "Attiva o disattiva l’avanti veloce.",
         "turbo": "Preme A di continuo finché lo tieni premuto, per far scorrere i dialoghi in fretta.",

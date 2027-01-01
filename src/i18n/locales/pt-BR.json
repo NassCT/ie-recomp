@@ -554,6 +554,7 @@
       },
       "dpad": "Direcional",
       "help": {
+        "menu": "No controle, View + Menu pressionados juntos também o abrem (Share + Options, − e +).",
         "fast_forward": "Roda o jogo várias vezes mais rápido enquanto pressionado (a velocidade fica no menu de pausa, Geral).",
         "fast_forward_toggle": "Liga ou desliga o avanço rápido.",
         "turbo": "Pressiona A repetidamente enquanto segurado, para passar os diálogos depressa.",
