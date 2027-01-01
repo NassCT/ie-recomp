@@ -27,13 +27,6 @@ pub fn then(a: &Matrix, b: &Matrix) -> Matrix {
     }
     out
 }
-fn turned(v: [f32; 3], m: &Matrix) -> [f32; 3] {
-    std::array::from_fn(|j| v[0] * m[0][j] + v[1] * m[1][j] + v[2] * m[2][j])
-}
-fn moved(v: [f32; 3], m: &Matrix) -> [f32; 3] {
-    let t = turned(v, m);
-    std::array::from_fn(|j| t[j] + m[3][j])
-}
 fn scaled(k: f32) -> Matrix {
     [[k, 0., 0.], [0., k, 0.], [0., 0., k], [0.; 3]]
 }
@@ -179,12 +172,6 @@ pub struct Corner {
     pub colour: Option<[u8; 3]>,
 }
 
-impl Corner {
-    pub fn carried(self, by: &Matrix) -> Corner {
-        Corner { at: moved(self.at, by), normal: turned(self.normal, by), ..self }
-    }
-}
-
 /// A model before any pose: the corners of each material, each with the joint that carries it.
 pub struct Rig<'a> {
     d: &'a [u8],
@@ -209,15 +196,6 @@ pub struct Rig<'a> {
 pub struct Stance {
     /// One for each joint; `None` when its shape is not drawn.
     pub joints: Vec<Option<Matrix>>,
-    pub world: Vec<Matrix>,
-}
-
-/// A model standing in a pose: the corners of its triangles, for each material.
-pub struct Model {
-    pub materials: Vec<Material>,
-    pub corners: Vec<Vec<Corner>>,
-    pub nodes: Vec<String>,
-    /// Where each node stands.
     pub world: Vec<Matrix>,
 }
 
@@ -515,28 +493,6 @@ fn split(m: &Matrix) -> Held {
     let scale = [long(0), long(1), long(2)];
     let row = |i: usize| m[i].map(|v| if scale[i] > 1e-6 { v / scale[i] } else { 0. });
     ([row(0), row(1), row(2), m[3]], scale)
-}
-
-impl Model {
-    /// `pose`: where a node stands from the one above it, instead of the model's own.
-    pub fn read(d: &[u8], pose: impl Fn(usize) -> Option<Matrix>) -> Option<Model> {
-        let rig = Rig::read(d)?;
-        let stance = rig.stand(&pose, None)?;
-        let corners = rig.corners.iter().map(|all| all.iter().filter_map(|(joint, c)| Some(c.carried(stance.joints[*joint as usize].as_ref()?))).collect()).collect();
-        Some(Model { corners, materials: rig.materials, nodes: rig.names, world: stance.world })
-    }
-
-    pub fn node(&self, name: &str) -> Option<&Matrix> {
-        self.nodes.iter().position(|n| n == name).map(|i| &self.world[i])
-    }
-
-    /// The whole model carried by a node of another one.
-    pub fn carried(mut self, by: &Matrix) -> Model {
-        for c in self.corners.iter_mut().flatten() {
-            *c = c.carried(by);
-        }
-        self
-    }
 }
 
 /// Follows a drawing list of the console: the triangles it makes are added to `out`.

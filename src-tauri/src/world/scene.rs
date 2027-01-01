@@ -11,7 +11,7 @@
 //! Read from the files, and compared with pictures of the game, not followed in its code.
 
 use super::faces::Faces;
-use super::cgfx;
+use super::{cgfx, dse};
 use crate::cartridge_3ds::{B123Index, RomFs3ds};
 use crate::save_edit::{ie3_lang_order, ie3_tree_order, read_b123_table, IE3_COMMAND_RECORD};
 use super::figure::{self, packed, tanned, File};
@@ -32,7 +32,7 @@ const AWAY: f32 = 500.;
 /// The number of the shadows, which are not laid over each other: those of the cartridges stop at 63.
 const SHADOWS: u8 = 100;
 /// The frames of a movement in a second, at the speed 1; the scripts count in 60ths.
-const RATE: f32 = 15.;
+pub(super) const RATE: f32 = 15.;
 const TICKS: f32 = 60.;
 /// Far more than any scene's: a false file stops there.
 const MOST_FRAMES: usize = 2_000;
@@ -49,13 +49,13 @@ pub type Role = (u16, u16, u16);
 
 /// A part of a movement: its name, its first and last frames, its speed.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Clip {
-    first: f32,
-    last: f32,
-    speed: f32,
+pub(super) struct Clip {
+    pub(super) first: f32,
+    pub(super) last: f32,
+    pub(super) speed: f32,
 }
 
-fn clips(d: &[u8]) -> Option<HashMap<String, Clip>> {
+pub(super) fn clips(d: &[u8]) -> Option<HashMap<String, Clip>> {
     if d.get(..4)? != b"CTB\0" {
         return None;
     }
@@ -76,11 +76,11 @@ fn clips(d: &[u8]) -> Option<HashMap<String, Clip>> {
 }
 
 /// The files kept in one (`PAC`: how many, then where each starts and its size).
-fn inside(d: &[u8]) -> Vec<&[u8]> {
+pub(super) fn inside(d: &[u8]) -> Vec<&[u8]> {
     let count = u32_at(d, 0).unwrap_or(0).min(32) as usize;
     (0..count).filter_map(|i| d.get(u32_at(d, 4 + 8 * i)? as usize..)?.get(..u32_at(d, 8 + 8 * i)? as usize)).collect()
 }
-fn one<'a>(files: &[&'a [u8]], name: &[u8; 4]) -> Option<&'a [u8]> {
+pub(super) fn one<'a>(files: &[&'a [u8]], name: &[u8; 4]) -> Option<&'a [u8]> {
     files.iter().find(|f| f.starts_with(name)).copied()
 }
 
@@ -124,13 +124,19 @@ struct Script {
     balls: HashMap<i32, i32>,
     /// Who the technique is shown for.
     user: i32,
+    /// Its sound: the bank it loads for itself, and the effect of it that starts with the scene and lasts as long.
+    sound: Option<(String, usize)>,
 }
+
+/// Where a scene puts its own sounds: those of the other places are of the match around it (whistles, crowd).
+const OWN_SOUNDS: i32 = 2;
 
 fn script(d: &[u8], scene: u32, header: Header) -> Option<Script> {
     let (lines, end) = records(d);
     let words: HashMap<(u16, u16), &[u8]> = strings(d.get(end..)?, header).into_iter().map(|(r, a, t)| ((r, a), t)).collect();
     let mut out = Script { user: 1, asset_scene: scene, ..Default::default() };
     let mut asset_scene = scene;
+    let mut bank = String::new();
     let (mut at, mut choice): (f32, Option<bool>) = (0., None); // `choice`: inside one, whether its first case was read
     let mut skip = false;
     for r in &lines {
@@ -139,7 +145,7 @@ fn script(d: &[u8], scene: u32, header: Header) -> Option<Script> {
         // Its effects loaded again: another version of the scene follows, the one a match shows ("Main céleste" of IE2, first
         // with a second hand, blue, over its own).
         if r.op == 0x3031 && !skip && out.parts.iter().any(|p| !p.camera.is_empty()) && out.effects.iter().any(|e| e.0 == n(0)) {
-            (out.parts, out.effects) = (vec![], vec![]);
+            (out.parts, out.effects, out.sound, at) = (vec![], vec![], None, 0.);
         }
         match r.op {
             // What follows depends on how the action ends: the first outcome with a movement is played.
@@ -155,6 +161,12 @@ fn script(d: &[u8], scene: u32, header: Header) -> Option<Script> {
             0x6014 => at = if r.args.first().is_some_and(|a| a.0 == 1) { n(0) as f32 } else { f32::MAX },
             0x3029 => drop(out.balls.insert(n(0), n(1))),
             0x3078 => out.user = n(0),
+            0x3014 if n(0) == OWN_SOUNDS => bank = word(2).unwrap_or_default(),
+            0x3015 if n(0) == OWN_SOUNDS => {
+                if at == 0. && !bank.is_empty() && out.sound.is_none() && out.parts.iter().rev().skip(1).all(|p| p.camera.is_empty()) {
+                    out.sound = usize::try_from(n(1)).ok().map(|entry| (bank.clone(), entry));
+                }
+            }
             // The script chooses the resource set. A distinct command scene can reuse actual
             // camera, player, ball and effect files from another scene. This is not a fallback
             // based on technique names: 0x304A names exactly which set the game loads.
@@ -766,6 +778,82 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
     Some(Scene { parts: parts.iter().map(|p| (p.1 as u32, p.2)).collect(), frames, objects, pictures: pictures.all })
 }
 
+/// What a scene is heard at, and the longest one.
+const HEARD: u32 = 32_728;
+const MOST_SECONDS: f32 = 30.;
+
+/// The files of a sound (`sedl`, then `swdl`), by name. IE1 keeps them one by one in `sound.pb`, `sound.ph` with the names,
+/// places and sizes; IE2 two by two in `sound.pkb`, whose index (`sound.pkh`) has no names: each pair has its own inside.
+fn sound_files(read: &mut File, name: &str) -> Option<(Vec<u8>, Vec<u8>)> {
+    let u32s = |d: &[u8], at: usize| u32_at(d, at).map(|n| n as usize);
+    let named = |d: &[u8], name: &str| d.split(|&c| c == 0).next().is_some_and(|n| n.eq_ignore_ascii_case(name.as_bytes()));
+    let sed = format!("{name}.SED");
+    for folder in tongues("sound/", "").chain(std::iter::once("sound".to_string())) {
+        if let Some(index) = read(&format!("{folder}/sound.ph"), None) {
+            let mut file = |name: &str| {
+                let row = index.chunks_exact(32).find(|r| named(&r[..24], name))?;
+                read(&format!("{folder}/sound.pb"), Some((u32s(row, 24)?, u32s(row, 28)?)))
+            };
+            if let (Some(a), Some(b)) = (file(&sed), file(&format!("{name}.SWD"))) {
+                return Some((a, b));
+            }
+        }
+        let Some(index) = read(&format!("{folder}/sound.pkh"), None) else { continue };
+        let pack = format!("{folder}/sound.pkb");
+        for row in index.chunks_exact(16) {
+            let (at, size) = (u32s(row, 4)?, u32s(row, 8)?);
+            if size < 0x40 || !read(&pack, Some((at + 0x30, 16))).is_some_and(|d| named(&d, &sed)) {
+                continue;
+            }
+            let pair = read(&pack, Some((at, size)))?;
+            let piece = |i: usize| Some(pair.get(u32s(&pair, i)?..)?.get(..u32s(&pair, i + 4)?)?.to_vec());
+            return Some((piece(0)?, piece(8)?));
+        }
+    }
+    None
+}
+
+/// What the scene of a technique of an IE1 or IE2 cartridge sounds like: how many samples a second, then the samples, left
+/// and right, for the interface's `sceneSound.ts`.
+pub fn ds_heard<R: Read + Seek>(nds: &mut NdsFile<R>, technique: u16) -> Option<Vec<u8>> {
+    let mut read = figure::ds_files(nds);
+    let row = tongues("logic/", "/command.dat").find_map(|p| read(&p, None))?.get(technique as usize * ROW..)?.get(..ROW)?.to_vec();
+    let scene = u32_at(&row, 0x18).filter(|&n| (5..=8).contains(&row[0]) && n <= LAST_SCENE)?;
+    let script = script(&packed(&mut read, "script/act", scene)?, scene, Header::Long)?;
+    heard(&script, &mut read)
+}
+
+/// The same from an IE3 cartridge, whose sounds are of the same kind, in `sound.pkb` of each language, out of the archive.
+pub fn ie3_heard<R: Read + Seek>(romfs: &mut RomFs3ds<R>, technique: u16) -> Option<Vec<u8>> {
+    let archive = B123Index::open(romfs).ok()??;
+    let trees = ie3_tree_order(romfs.product_code());
+    let langs = ie3_lang_order(None);
+    let command = trees.iter().flat_map(|tree| langs.iter().map(move |lang| format!("{lang}/{tree}/data_iz/logic/command.dat")))
+        .find_map(|name| read_b123_table(&archive, romfs, &name))?;
+    let row = command.get(technique as usize * IE3_COMMAND_RECORD..)?.get(..IE3_COMMAND_RECORD)?;
+    let scene = u32_at(row, 0x1C).filter(|&n| (5..=8).contains(&row[0]) && n <= LAST_SCENE)?;
+    let script = {
+        let mut read = |path: &str, part: Option<(usize, usize)>| {
+            let (at, whole) = trees.iter().find_map(|tree| archive.locate(&format!("{tree}/data_iz/{path}")))?;
+            let (start, size) = part.unwrap_or((0, whole as usize));
+            (start.checked_add(size)? as u64 <= whole as u64).then(|| romfs.read_range(at + start as u64, size).ok())?
+        };
+        script(&packed(&mut read, "script/act", scene)?, scene, Header::Short)?
+    };
+    heard(&script, &mut |path, part| {
+        let (at, whole) = trees.iter().find_map(|tree| langs.iter().find_map(|lang| romfs.locate(&format!("{lang}/{tree}/data_iz/{path}"))))?;
+        let (start, size) = part.unwrap_or((0, usize::try_from(whole).ok()?));
+        (start.checked_add(size)? as u64 <= whole).then(|| romfs.read_range(at + start as u64, size).ok())?
+    })
+}
+
+fn heard(script: &Script, read: &mut File) -> Option<Vec<u8>> {
+    let (name, entry) = script.sound.as_ref()?;
+    let (sed, swd) = sound_files(read, name)?;
+    let sound = dse::render(&dse::Song::effect(&sed, *entry)?, &dse::Bank::parse(&swd)?, HEARD, 127, 64, MOST_SECONDS);
+    Some(HEARD.to_le_bytes().into_iter().chain(sound.iter().flatten().flat_map(|s| ((s.clamp(-1., 1.) * 32767.) as i16).to_le_bytes())).collect())
+}
+
 /// Assign distinct players to the script's numbered participants. Each list has
 /// the original choice first, then compatible teammates. Moving a less constrained
 /// choice out of the way allows a participant with only one possible build to play.
@@ -1229,6 +1317,30 @@ mod tests {
         if !requested.is_empty() {
             assert_eq!(made, requested.len(), "every explicitly requested scene must animate");
         }
+    }
+
+    /// With a real cartridge: IE_TEST_ROM=….nds (or IE_TEST_3DS=….3ds) cargo test --lib real_sounds -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn real_sounds() {
+        let mut ctr = std::env::var("IE_TEST_3DS").ok().map(|p| RomFs3ds::open(Path::new(&p)).unwrap());
+        let mut nds = std::env::var("IE_TEST_ROM").ok().map(|p| NdsFile::open(Path::new(&p)).unwrap());
+        let world = ctr.as_mut().map_or_else(|| crate::world::read(nds.as_mut().unwrap()).unwrap(), |c| super::super::ie3::read(c, Some("fr")).unwrap());
+        let only: Option<u16> = std::env::var("IE_TEST_TECHNIQUE").ok().and_then(|t| t.parse().ok());
+        let (mut heard, mut silent) = (0, vec![]);
+        for t in world.techniques.iter().filter(|t| t.kind != "skill" && only.is_none_or(|o| o == t.id)) {
+            let sound = match &mut ctr { Some(c) => ie3_heard(c, t.id), None => ds_heard(nds.as_mut().unwrap(), t.id) }.unwrap_or_default();
+            if sound.chunks_exact(2).skip(2).any(|s| i16::from_le_bytes([s[0], s[1]]).unsigned_abs() > 1_000) {
+                heard += 1;
+                if let Ok(d) = std::env::var("IE_TEST_DIR") {
+                    std::fs::write(Path::new(&d).join(format!("{}.pcm", t.id)), &sound).unwrap();
+                }
+            } else {
+                silent.push((t.id, t.name.clone(), sound.len()));
+            }
+        }
+        println!("{heard} heard, silent: {silent:?}");
+        assert!(heard > silent.len() * 10);
     }
 
     /// With a real cartridge: IE_TEST_ROM=….nds cargo test --lib real_scenes -- --ignored --nocapture

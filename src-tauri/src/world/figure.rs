@@ -5,14 +5,15 @@
 //!   a team has up to four lines, counted at 0x0A: at home, its goalkeeper, away, its goalkeeper;
 //! - the head `psh` and the face `psf`: the head * 100; the face is held by the node `head` of the body;
 //! - the boots `pss`: a line of `shoesinfo.dat` (two bytes: a family * 10 000 + a number), + the skeleton type * 100;
-//! - the movements `pcm`: 6 000 000 + the skeleton type (0 normal, 1 large, 2 small). Each has
-//!   its own run and stop, including the standing pose; the joints match that skeleton’s proportions.
+//! - the movements `pcm`: a number + the skeleton type (0 normal, 1 large, 2 small), whose joints match that
+//!   skeleton’s proportions. 99 999 900 waits, 6 000 000 runs, 2 001 000 shoots, 7 100 000 stops the ball.
 //!
 //! The skin is eight colours of `logic/palskin3d.dat`: the textures hold those of the first line,
 //! the game puts the player's own there. Read from the files and seen drawn, not followed in the game's code.
 
 use super::faces::Faces;
-use super::nitro::{self, Material, Model, Picture, Textures};
+use super::nitro::{self, then, Corner, Material, Matrix, Picture, Textures, STILL};
+use super::scene::{clips, inside, one, Clip, RATE};
 use super::{cgfx, entries, unpacked};
 use crate::cartridge_3ds::{B123Index, RomFs3ds};
 use crate::nds::NdsFile;
@@ -20,9 +21,16 @@ use crate::save_edit::{ie3_tree_order, read_b123_table};
 use std::collections::HashMap;
 use std::io::{Read, Seek};
 
-const MOVES: u32 = 6_000_000;
-/// The last picture of `stpl`: the player stands, turned to the side.
-const AT_REST: usize = 38;
+/// A movement to look at: its number for the interface, its file, its parts one after the other (those the game has: a
+/// catch has another name in IE3, and nobody fidgets in IE1), and whether only a goalkeeper's kit shows it.
+const MOVES: [(u32, u32, &[&str], bool); 4] = [
+    (0, 99_999_900, &["stamd", "stand2", "stamd", "stand3"], false),
+    (1, 6_000_000, &["run"], false),
+    (2, 2_001_000, &["sh00"], false),
+    (3, 7_100_000, &["c_lf_up", "c_l"], true),
+];
+/// Far more pictures than any of them has: a false file stops there.
+const MOST_FRAMES: usize = 200;
 const SKIN: usize = 16;
 /// Far more than any player's textures: a false file stops there.
 const MOST_POINTS: usize = 1 << 20;
@@ -33,11 +41,22 @@ pub type File<'a> = dyn FnMut(&str, Option<(usize, usize)>) -> Option<Vec<u8>> +
 struct Mesh {
     picture: Picture,
     paint: Material,
-    corners: Vec<super::nitro::Corner>,
+    corners: Vec<(u16, Corner)>,
 }
 
-/// A figure ready to be drawn.
-pub struct Figure(Vec<Mesh>);
+/// A movement of the whole figure: which it is, its pictures a second, and its joints at each picture.
+struct Motion {
+    kind: u32,
+    rate: f32,
+    frames: Vec<Vec<Matrix>>,
+}
+
+/// A figure ready to be drawn: its meshes, held by joints that its movements place.
+pub struct Figure {
+    meshes: Vec<Mesh>,
+    joints: usize,
+    motions: Vec<Motion>,
+}
 
 /// A file of a pack, by its number.
 pub(super) fn packed(read: &mut File, pack: &str, number: u32) -> Option<Vec<u8>> {
@@ -57,42 +76,86 @@ pub(super) fn tanned(mut d: Vec<u8>, skins: &[u8], skin: usize) -> Vec<u8> {
     d
 }
 
-/// A model with its textures.
-type Part = (Model, Box<dyn Fn(&Material) -> Option<Picture>>);
-
-/// The parts of a player, from the files of the DS.
-fn ds_parts(files: Files) -> Option<Vec<Part>> {
-    let tanned = |d| tanned(d, &files.skins, files.skin);
-    let nodes = nitro::pose(&files.moves, AT_REST)?;
-    let stand = |i: usize| nodes.get(i).copied().flatten();
-    let (cloth, head, face) = (tanned(files.cloth), tanned(files.head), tanned(files.face));
-    let body = Model::read(&files.body, stand)?;
-    let hold = *body.node("head")?;
-    let mut parts = vec![(body, cloth), (Model::read(&head, stand)?, head), (Model::read(&face, |_| None)?.carried(&hold), face)];
-    if let Some(boots) = files.boots {
-        parts.push((Model::read(&boots, stand)?, boots));
+/// The joints of each part of a player together, the face held by the node `head` of the body. `stand`: a part in the
+/// pose, or as it was made. Runs and dives are done on the spot: what the waist goes along the ground is taken back.
+fn together<R>(rigs: &[(R, bool)], [head, waist]: [usize; 2], stand: impl Fn(&R, bool) -> Option<nitro::Stance>) -> Option<Vec<Matrix>> {
+    let (mut out, mut hold, mut far): (Vec<Matrix>, _, _) = (vec![], STILL, [0.; 3]);
+    for (i, (rig, held)) in rigs.iter().enumerate() {
+        let stance = stand(rig, !held)?;
+        if i == 0 {
+            hold = *stance.world.get(head)?;
+            far = stance.world.get(waist)?[3];
+        }
+        // What is not drawn in this pose is gathered in one point.
+        out.extend(stance.joints.into_iter().map(|j| j.map_or([[0.; 3]; 4], |j| if *held { then(&j, &hold) } else { j })));
     }
-    Some(parts.into_iter().map(|(model, file)| (model, Box::new(move |paint: &Material| Textures::read(&file)?.picture(&paint.texture, &paint.palette)) as _)).collect())
+    for at in &mut out {
+        at[3] = [at[3][0] - far[0], at[3][1], at[3][2] - far[2]];
+    }
+    Some(out)
 }
 
-/// The parts of a player, from the files of the 3DS.
-fn ctr_parts(files: Files) -> Option<Vec<Part>> {
+/// The place of the nodes that hold the face and the whole body.
+fn holders(names: &[String]) -> Option<[usize; 2]> {
+    let of = |name| names.iter().position(|n| n == name);
+    Some([of("head")?, of("waist")?])
+}
+
+/// A player, from the files of the DS.
+fn ds_figure(files: Files, moves: Vec<Moves>) -> Option<Figure> {
+    let tanned = |d| tanned(d, &files.skins, files.skin);
+    let (cloth, head, face) = (tanned(files.cloth), tanned(files.head), tanned(files.face));
+    let mut parts = vec![(&files.body, &cloth, false), (&head, &head, false), (&face, &face, true)];
+    parts.extend(files.boots.as_ref().map(|d| (d, d, false)));
+    let rigs: Vec<_> = parts.iter().map(|(d, _, held)| Some((nitro::Rig::read(d)?, *held))).collect::<Option<_>>()?;
+    let node = holders(&rigs[0].0.names)?;
+    let mut out = Figure { meshes: vec![], joints: 0, motions: vec![] };
+    for ((rig, _), (_, cloth, _)) in rigs.iter().zip(&parts) {
+        out.dress(&rig.materials, &rig.corners, rig.joints(), |paint| Textures::read(cloth)?.picture(&paint.texture, &paint.palette))?;
+    }
+    out.moved(moves, |d, frame| {
+        let nodes = nitro::pose(d, frame)?;
+        together(&rigs, node, |rig, posed| rig.stand(&|i| nodes.get(i).copied().flatten().filter(|_| posed), None))
+    })
+}
+
+/// A player, from the files of the 3DS.
+fn ctr_figure(files: Files, moves: Vec<Moves>) -> Option<Figure> {
     let colours = |n: usize| files.skins.get(n * SKIN..(n + 1) * SKIN).unwrap_or_default().chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]]));
     let skin: Vec<(u16, u16)> = colours(0).zip(colours(files.skin)).collect();
-    let stand = cgfx::pose(&files.moves, AT_REST, None)?;
-    let body = cgfx::model(&files.body, &stand)?;
-    let hold = *body.node("head")?;
-    let mut parts = vec![(body, files.cloth), (cgfx::model(&files.head, &stand)?, files.head), (cgfx::model(&files.face, &HashMap::new())?.carried(&hold), files.face)];
-    if let Some(boots) = files.boots {
-        parts.push((cgfx::model(&boots, &stand)?, boots));
+    let mut parts = vec![(&files.body, &files.cloth, false), (&files.head, &files.head, false), (&files.face, &files.face, true)];
+    parts.extend(files.boots.as_ref().map(|d| (d, d, false)));
+    let rigs: Vec<_> = parts.iter().map(|(d, _, held)| Some((cgfx::Rig::read(d)?, *held))).collect::<Option<_>>()?;
+    let node = holders(&rigs[0].0.names)?;
+    let mut out = Figure { meshes: vec![], joints: 0, motions: vec![] };
+    for ((rig, _), (_, cloth, _)) in rigs.iter().zip(&parts) {
+        let pictures = cgfx::textures(cloth, &skin)?;
+        out.dress(&rig.materials, &rig.corners, rig.joints(), |paint| pictures.get(&paint.texture).cloned())?;
     }
-    parts
-        .into_iter()
-        .map(|(model, file)| {
-            let pictures = cgfx::textures(&file, &skin)?;
-            Some((model, Box::new(move |paint: &Material| pictures.get(&paint.texture).cloned()) as _))
-        })
-        .collect()
+    let made = HashMap::new();
+    out.moved(moves, |d, frame| {
+        let pose = cgfx::pose(d, frame, Some(&rigs[0].0))?;
+        together(&rigs, node, |rig, posed| rig.stand(if posed { &pose } else { &made }, None))
+    })
+}
+
+/// A movement's file, and the parts of it to play.
+struct Moves {
+    kind: u32,
+    file: Vec<u8>,
+    clips: Vec<Clip>,
+}
+
+/// The movements of a skeleton. Never those of another: they change the lengths of its limbs.
+fn movements(skeleton: u32, keeper: bool, read: &mut File) -> Vec<Moves> {
+    MOVES.iter().filter(|m| keeper || !m.3).filter_map(|&(kind, number, names, _)| {
+        let pack = packed(read, "model/char/pcm", number + skeleton)?;
+        let files = inside(&pack);
+        let clips = clips(one(&files, b"CTB\0")?)?;
+        let clips: Vec<_> = names.iter().filter_map(|n| clips.get(*n).copied()).collect();
+        // The third part is the skeleton's, in the format of each console.
+        Some(Moves { kind, file: files.get(2)?.to_vec(), clips })
+    }).collect()
 }
 
 /// The files a player is made of.
@@ -104,8 +167,6 @@ pub(super) struct Files {
     pub(super) head: Vec<u8>,
     pub(super) face: Vec<u8>,
     pub(super) boots: Option<Vec<u8>>,
-    /// The skeleton's part of the movement.
-    pub(super) moves: Vec<u8>,
     pub(super) skins: Vec<u8>,
     pub(super) skin: usize,
 }
@@ -141,11 +202,6 @@ impl Files {
         let (body, skeleton) = body_with_skeleton(shape, look.neck, look.build, |n| packed(read, "model/char/psb", n))?;
         let line = team.boots[other as usize % 2] as usize * 8;
         let boots = read("logic/shoesinfo.dat", None).and_then(|lines| Some(*lines.get(line)? as u32 * 10_000 + *lines.get(line + 1)? as u32)).filter(|&n| n != 0);
-        // The movement's file holds six parts (start, size); the third is the skeleton's.
-        // Never apply the normal skeleton's pose to a different body: it changes limb lengths.
-        let moves = packed(read, "model/char/pcm", MOVES + skeleton)?;
-        let word = |at| super::u32_at(&moves, at).map(|v| v as usize);
-        let (from, size) = (word(20)?, word(24)?);
         Some(Files {
             skeleton,
             body,
@@ -153,7 +209,6 @@ impl Files {
             head: packed(read, "model/char/psh", look.head * 100)?,
             face: packed(read, "model/char/psf", look.head * 100)?,
             boots: boots.and_then(|n| [n + skeleton * 100, n].into_iter().find_map(|n| packed(read, "model/char/pss", n))),
-            moves: moves.get(from..from.checked_add(size)?)?.to_vec(),
             skins: read("logic/palskin3d.dat", None).unwrap_or_default(),
             skin: look.skin,
         })
@@ -161,44 +216,87 @@ impl Files {
 }
 
 impl Figure {
-    fn new(parts: Vec<Part>) -> Option<Figure> {
-        let (mut out, mut points) = (vec![], 0);
-        for (model, pictures) in parts {
-            for (paint, corners) in model.materials.into_iter().zip(model.corners).filter(|(_, c)| !c.is_empty()) {
-                // The number of the shirt is a texture of its own: some kits have none.
-                let Some(picture) = pictures(&paint) else {
-                    continue;
-                };
-                points += picture.width * picture.height;
-                if points > MOST_POINTS {
-                    return None;
-                }
-                out.push(Mesh { picture, paint, corners });
+    /// Adds a part: its meshes, held by joints counted after those already there.
+    fn dress(&mut self, paints: &[Material], corners: &[Vec<(u16, Corner)>], joints: usize, picture: impl Fn(&Material) -> Option<Picture>) -> Option<()> {
+        let first = self.joints as u16;
+        self.joints = first.checked_add(u16::try_from(joints).ok()?)? as usize;
+        for (paint, corners) in paints.iter().zip(corners).filter(|(_, c)| !c.is_empty()) {
+            // The number of the shirt is a texture of its own: some kits have none.
+            let Some(picture) = picture(paint) else {
+                continue;
+            };
+            self.meshes.push(Mesh { picture, paint: paint.clone(), corners: corners.iter().map(|&(j, c)| (first + j, c)).collect() });
+            if self.meshes.iter().map(|m| m.picture.width * m.picture.height).sum::<usize>() > MOST_POINTS {
+                return None;
             }
         }
-        (!out.is_empty()).then_some(Figure(out))
+        Some(())
     }
 
-    /// The figure for the interface (`src/lib/figure.ts`), in little-endian: the number of meshes, then
-    /// for each its texture's width and height, how it repeats (bits: across, down, turned over across,
-    /// down), the number of corners, the texture's points (4 bytes), then the corners, eight 32-bit
-    /// numbers each: the place, the normal, the place on the texture.
+    /// Adds its movements; without any it cannot stand.
+    fn moved(mut self, moves: Vec<Moves>, stand: impl Fn(&[u8], usize) -> Option<Vec<Matrix>>) -> Option<Figure> {
+        self.motions = moves.into_iter().filter_map(|m| {
+            // Each part at the pace of the fastest.
+            let speed = m.clips.iter().map(|c| c.speed).fold(0.05, f32::max);
+            let mut frames = vec![];
+            for (i, c) in m.clips.iter().enumerate() {
+                let steps = ((c.last - c.first).max(0.) * speed / c.speed.max(0.05)).round() as usize;
+                if steps > MOST_FRAMES - frames.len().min(MOST_FRAMES) { return None; }
+                // The last picture of a part is the first of the next.
+                for k in 0..steps + (i + 1 == m.clips.len()) as usize {
+                    let at = c.first + (c.last - c.first) * k as f32 / steps.max(1) as f32;
+                    let (mut now, far) = (stand(&m.file, at as usize)?, at.fract());
+                    if far > 0.01 {
+                        let next = stand(&m.file, at as usize + 1)?;
+                        for (a, b) in now.as_flattened_mut().as_flattened_mut().iter_mut().zip(next.as_flattened().as_flattened()) {
+                            *a += (b - *a) * far;
+                        }
+                    }
+                    frames.push(now);
+                }
+            }
+            (!frames.is_empty()).then_some(Motion { kind: m.kind, rate: RATE * speed, frames })
+        }).collect();
+        (!self.meshes.is_empty() && !self.motions.is_empty()).then_some(self)
+    }
+
+    /// The figure for the interface (`src/lib/figure.ts`), in little-endian, 32 bits a number: how many meshes, joints
+    /// and movements; for each mesh its texture's width and height, how it repeats (bits: across, down, turned over
+    /// across, down), the number of corners, the texture's points (4 bytes), then the corners: the joint, the place, the
+    /// normal, the place on the texture; for each movement which it is, its pictures a second, how many it has, and for
+    /// each the joints (4 lines of 3).
     pub fn bytes(&self) -> Vec<u8> {
-        let mut out = (self.0.len() as u32).to_le_bytes().to_vec();
-        for m in &self.0 {
+        let mut out: Vec<u8> = [self.meshes.len(), self.joints, self.motions.len()].into_iter().flat_map(|n| (n as u32).to_le_bytes()).collect();
+        for m in &self.meshes {
             let ways = m.paint.repeat.into_iter().chain(m.paint.flip).enumerate().fold(0, |all, (i, on)| all | (on as u32) << i);
             for n in [m.picture.width as u32, m.picture.height as u32, ways, m.corners.len() as u32] {
                 out.extend(n.to_le_bytes());
             }
             out.extend(&m.picture.rgba);
-            for c in &m.corners {
+            for (joint, c) in &m.corners {
+                out.extend((*joint as u32).to_le_bytes());
                 for v in c.at.into_iter().chain(c.normal).chain(c.uv) {
                     out.extend(v.to_le_bytes());
                 }
             }
         }
+        for m in &self.motions {
+            out.extend(m.kind.to_le_bytes());
+            out.extend(m.rate.to_le_bytes());
+            out.extend((m.frames.len() as u32).to_le_bytes());
+            out.extend(m.frames.iter().flatten().flatten().flatten().flat_map(|v| v.to_le_bytes()));
+        }
         out
     }
+}
+
+/// Players of a team, each in one of its kits (0 to 3); the kits or players the cartridge does not have are left out.
+fn worn_by(faces: &Faces, team: u16, worn: &[(u16, u16)], read: &mut File, make: impl Fn(Files, Vec<Moves>) -> Option<Figure>) -> Vec<(u16, Figure)> {
+    worn.iter().filter_map(|&(uid, kit)| {
+        let files = Files::read(faces, uid, team, kit, read)?;
+        let moves = movements(files.skeleton, kit % 2 == 1, read);
+        Some((kit, make(files, moves)?))
+    }).collect()
 }
 
 /// The files of an IE1 or IE2 cartridge.
@@ -213,11 +311,9 @@ pub(super) fn ds_files<R: Read + Seek>(nds: &mut NdsFile<R>) -> impl FnMut(&str,
     }
 }
 
-/// From an IE1 or IE2 cartridge: players of a team, each in one of its kits (0 to 3), standing. The kits
-/// or players the cartridge does not have are left out.
+/// From an IE1 or IE2 cartridge.
 pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, team: u16, worn: &[(u16, u16)]) -> Option<Vec<(u16, Figure)>> {
-    let mut read = ds_files(nds);
-    Some(worn.iter().filter_map(|&(uid, kit)| Some((kit, Figure::new(ds_parts(Files::read(faces, uid, team, kit, &mut read)?)?)?))).collect())
+    Some(worn_by(faces, team, worn, &mut ds_files(nds), ds_figure))
 }
 
 /// The same from an IE3 cartridge.
@@ -233,7 +329,7 @@ pub fn ie3<R: Read + Seek>(romfs: &mut RomFs3ds<R>, faces: &Faces, team: u16, wo
         let (at, whole) = names.find_map(|name| archive.locate(&name))?;
         (start.checked_add(size)? as u64 <= whole as u64).then(|| romfs.read_range(at + start as u64, size).ok())?
     };
-    Some(worn.iter().filter_map(|&(uid, kit)| Some((kit, Figure::new(ctr_parts(Files::read(faces, uid, team, kit, &mut read)?)?)?))).collect())
+    Some(worn_by(faces, team, worn, &mut read, ctr_figure))
 }
 
 /// What the body of a player is made of.
@@ -259,8 +355,6 @@ mod tests {
         assert_eq!(find(1, 2, 20_100), Some((20_100, 1)));
         assert_eq!(find(2, 4, 20_000), Some((20_000, 0)));
         assert_eq!(find(2, 4, 30_000), None);
-        assert_eq!(MOVES + find(1, 2, 20_102).unwrap().1, 6_000_001);
-        assert_eq!(MOVES + find(2, 0, 20_200).unwrap().1, 6_000_002);
     }
 
     /// The player page requests every kit on the selected player, including recruits with no team.

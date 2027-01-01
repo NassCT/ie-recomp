@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ManualSigns } from "../components/game";
 import { SideMenu } from "../components/SideMenu";
 import { Empty, PageTitle, Sk } from "../components/ui";
 import type { FilledName } from "../icons/Icon";
 import type { Game, World } from "../data/types";
 import { errorText } from "../lib/errors";
+import { gameInFull } from "../lib/cartridges";
 import { facesOf } from "../lib/faces";
 import { usePageKeys } from "../lib/nav";
-import { indexWorld, placeName } from "../lib/wiki";
+import { indexWorld, manualSigns, placeName } from "../lib/wiki";
 import { loadWorld } from "../lib/world";
 import { favoritePlayers, readNotebook, saveNotebook, toggleNotebook, markedRecruits, readRecruitMarks, saveRecruitMarks, toggleRecruitMark } from "../lib/recruitNotebook";
 import { focusWikiSelection, rememberWikiFrame, restoreWikiFrame, revealWikiTarget, type WikiFrame } from "../lib/wikiNav";
@@ -28,7 +30,7 @@ const tabs: [WikiTab, FilledName, string?][] = [["map", "map", "world"], ["items
 const views: Record<WikiTab, () => React.ReactNode> = { map: MapTab, players: PlayersTab, teams: TeamsTab, moves: MovesTab, items: ItemsTab };
 
 /** `open`: the record the search (Ctrl K) leads to, a new object each time. */
-export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | null; onEdit?: (to: EditorTarget) => void }) {
+export function Wiki({ game, others = [], open, onVisit, onEdit }: { game: Game; others?: readonly Game[]; open?: WikiTarget | null; onVisit?: (game: string, to: WikiTarget) => void; onEdit?: (to: EditorTarget) => void }) {
   const { t, i18n } = useTranslation();
   const key = `${game.id}:${i18n.language}`;
   const [read, setRead] = useState<{ key: string; world?: World; error?: unknown } | null>(null);
@@ -96,12 +98,13 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
     return focusWikiSelection(main.current);
   }, [jump, world]);
 
+  const signs = useMemo(() => (world ? manualSigns(world) : {}), [world]);
   const context = useMemo((): WikiContext | null => world && index && {
-    version: game.id, world, index, favorites, toggleFavorite, marked, toggleMarked, at, go, pick, jump, kept, onEdit,
+    version: game.id, world, index, favorites, toggleFavorite, marked, toggleMarked, at, go, pick, jump, kept, others, visit: onVisit, onEdit,
     nameOf: (id) => placeName(index, id, (place) => t("wiki.beside", { place })),
     regionOf: (id) => index.places.get(id)?.region ?? "",
     itemName: (id) => index.items.get(id) || `#${id}`,
-  }, [game.id, world, index, favorites, toggleFavorite, marked, toggleMarked, at, go, pick, jump, kept, onEdit, t]);
+  }, [game.id, world, index, favorites, toggleFavorite, marked, toggleMarked, at, go, pick, jump, kept, others, onVisit, onEdit, t]);
 
   if (error != null) return (
     <>
@@ -119,13 +122,13 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
     setJump((n) => n + 1);
   };
   return (
-    <Context.Provider value={context}>
-      <PageTitle title={t("tabs.wiki")} className="settings-ttl wk-ttl">{trail.length > 0 && <Sk size="sm" onClick={back}>{t("hints.back")}</Sk>}</PageTitle>
+    <Context.Provider value={context}><ManualSigns.Provider value={signs}>
+      <PageTitle title={t("tabs.wiki")} className="settings-ttl wk-ttl"><span className="wk-game">{gameInFull(t, game)}</span>{trail.length > 0 && <Sk size="sm" onClick={back}>{t("hints.back")}</Sk>}</PageTitle>
       <div className="page work">
         <SideMenu label={t("tabs.wiki")} on={at.tab} onPick={(k) => choose(k as WikiTab)} into={main}
           parts={tabs.map(([id, icon, head]) => ({ id, icon, label: t(id === "map" || id === "moves" ? `wiki.${id}` : `editor.${id}`), head: head && t(`wiki.heads.${head}`) }))} />
         <div className="vp work-main" ref={main}><div className="wk"><View key={`${at.tab}:${jump}:${key}`} /></div></div>
       </div>
-    </Context.Provider>
+    </ManualSigns.Provider></Context.Provider>
   );
 }

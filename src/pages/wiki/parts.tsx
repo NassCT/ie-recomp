@@ -15,7 +15,7 @@ import { useWiki } from "./context";
 const TILE = 54, GAP = 6;
 
 /** The records of a tab, as many on a line as there is room for. A link that leads here shows its record; a filter changed since starts again from the top. */
-export function Tiles<T>({ items, on, narrowest = 250, resetKey, keyOf, children }: { items: readonly T[]; on?: T; narrowest?: number; resetKey: string; keyOf: (item: T) => string | number; children: (item: T, on: boolean) => ReactNode }) {
+export function Tiles<T>({ items, on, narrowest = 250, resetKey, keyOf, empty, children }: { items: readonly T[]; on?: T; narrowest?: number; resetKey: string; keyOf: (item: T) => string | number; empty?: ReactNode; children: (item: T, on: boolean) => ReactNode }) {
   const { t } = useTranslation();
   const [ref, [width]] = useSize();
   const [first] = useState(resetKey), [filtered, setFiltered] = useState(false);
@@ -26,7 +26,7 @@ export function Tiles<T>({ items, on, narrowest = 250, resetKey, keyOf, children
   const reveal = useMemo(() => { const i = on === undefined ? -1 : items.indexOf(on); return i < 0 || !width ? null : { index: Math.floor(i / across) }; }, [across, !width]);
   return (
     <div className="vp wk-list" ref={ref}>
-      <VirtualList items={rows} itemHeight={TILE} gap={GAP} overscan={2} className="wk-rows" innerClassName="wk-tiles" resetKey={resetKey} reveal={filtered ? null : reveal} empty={<p className="note">{t("editor.none")}</p>} getKey={(r, i) => `${keyOf(r[0])}-${i}`}
+      <VirtualList items={rows} itemHeight={TILE} gap={GAP} overscan={2} className="wk-rows" innerClassName="wk-tiles" resetKey={resetKey} reveal={filtered ? null : reveal} empty={empty ?? <p className="note">{t("editor.none")}</p>} getKey={(r, i) => `${keyOf(r[0])}-${i}`}
         renderItem={(row) => <div className="wk-grid-row" style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` }}>{row.map((item) => children(item, item === on))}</div>} />
     </div>
   );
@@ -34,7 +34,7 @@ export function Tiles<T>({ items, on, narrowest = 250, resetKey, keyOf, children
 
 /** A record in the list: its picture, its name, a line about it, and what it is worth. */
 export function Tile({ on, title, picture, name, worth, children, onClick }: { on: boolean; title: string; picture: ReactNode; name: string; worth?: ReactNode; children?: ReactNode; onClick: () => void }) {
-  return <button type="button" className={`mvt${on ? " selected" : ""}`} title={title} onClick={onClick}>{picture}<span className="mvt-name"><b>{name}</b><small>{children}</small></span>{worth && <span className="mvt-worth">{worth}</span>}</button>;
+  return <button type="button" className={`mvt${on ? " selected" : ""}`} aria-pressed={on} title={title} onClick={onClick}>{picture}<span className="mvt-name"><b>{name}</b><small>{children}</small></span>{worth && <span className="mvt-worth">{worth}</span>}</button>;
 }
 
 /** The scene of a technique, on those who learn it. */
@@ -45,7 +45,7 @@ export function MoveScene({ move, learners, without }: { move: WorldMove; learne
   return move.kind !== "skill" && cast ? <Theatre version={version} move={move} {...cast} /> : without;
 }
 
-const MAP_SIZE = 256;
+export const MAP_SIZE = 256;
 const PIN = 40;
 
 export type Pin = { key: string; kind: "exit" | "chest" | "player" | "person"; at: MapPoint; title: string; uid?: number; element?: Element; count?: number; on?: boolean; act?: () => void };

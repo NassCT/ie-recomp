@@ -101,6 +101,12 @@ export function editionName(t: Translate, g: Pick<Game, "id" | "game" | "nameKey
   return t(`games.edition.${ed}`, { defaultValue: cartridgeTitle(g, "short", t) });
 }
 
+/** Which game and which version of it: "Inazuma Eleven 2 · Firestorm". */
+export function gameInFull(t: Translate, g: Pick<Game, "id" | "game" | "nameKey" | "platform">): string {
+  const which = t(`games.family.${family(g)}`), edition = editionName(t, g);
+  return edition === which ? which : `${which} · ${edition}`;
+}
+
 /** Small grey subtitle under the original cartridge title: the same edition translated into the
  *  launcher's UI language, or `null` whenever it would duplicate the original title. */
 export function cartridgeSubtitle(t: Translate, g: Pick<Game, "id" | "game" | "nameKey" | "platform" | "title">): string | null {

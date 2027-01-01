@@ -174,6 +174,22 @@ pub(crate) async fn world_scene(technique: u16, ours: Vec<[u16; 3]>, theirs: Vec
     .await
 }
 
+/// What the scene of a technique sounds like (world/scene.rs, for the interface's `sceneSound.ts`), empty when it is silent.
+#[tauri::command]
+pub(crate) async fn world_scene_sound(technique: u16, version: Option<String>) -> Result<tauri::ipc::Response, String> {
+    let source = WikiCartridge::resolve(version.as_deref())?;
+    blocking(move || {
+        let sound = if source.version.is_3ds() {
+            world::scene::ie3_heard(&mut source.dump()?, technique)
+        } else {
+            let mut nds = nds::NdsFile::open(&source.path).map_err(|_| fail("world.unreadable"))?;
+            world::scene::ds_heard(&mut nds, technique)
+        };
+        Ok(tauri::ipc::Response::new(sound.unwrap_or_default()))
+    })
+    .await
+}
+
 /// The editor's Inazuma Eleven 3 page (editor_3ds.rs): the 3DS cartridge's players (with the editor
 /// mod's changes), techniques, items and experience curves. `lang`: the language the players'
 /// names are shown in (the interface's at first), when the cartridge has it.
