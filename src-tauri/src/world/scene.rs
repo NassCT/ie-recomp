@@ -801,8 +801,10 @@ fn ctr_movement(scene: u32, skeleton: u32, read: &mut File) -> Option<(Vec<u8>, 
 
 /// Some scenes only contain movements for certain body skeletons. Keep the technique
 /// user, and recast the other numbered participants with real players of their side
-/// whose cartridge animation has every clip they need. The original cast is used
-/// unchanged when its movement packs exist.
+/// whose cartridge animation has every clip they need: a build's set can also hold the
+/// movements of one participant only ("Super trampoline du tonnerre", where the two
+/// partners of another build than the user's were missing). The original cast is used
+/// unchanged when it has all its movements.
 fn ctr_cast(script: &Script, faces: &Faces, scene: u32, ours: &[Role], theirs: &[Role], read: &mut File) -> Option<(Vec<(Thing, Role)>, HashMap<u32, (Vec<u8>, HashMap<String, Clip>)>)> {
     let mut cast = cast(script, ours, theirs)?;
     // Resolve the actual kit and body first, just as ctr_player does (home-kit fallback).
@@ -816,7 +818,12 @@ fn ctr_cast(script: &Script, faces: &Faces, scene: u32, ours: &[Role], theirs: &
     for &skeleton in &skeletons {
         packs.entry(skeleton).or_insert_with(|| ctr_movement(scene, skeleton, read));
     }
-    if skeletons.iter().any(|s| packs.get(s).is_none_or(Option::is_none)) {
+    let plays = |things: &[Thing], clips: &HashMap<String, Clip>| script.parts.iter().flat_map(|p| &p.acts).all(|(_, action)| match action {
+        Act::Move(thing, name, _) if things.contains(thing) => clips.contains_key(name),
+        _ => true,
+    });
+    let unread = skeletons.iter().any(|s| packs.get(s).is_none_or(Option::is_none));
+    if unread || cast.iter().zip(&skeletons).any(|((thing, _), s)| packs[s].as_ref().is_some_and(|(_, clips)| !plays(&[*thing], clips))) {
         // Both scripted doubles and the original actor must retain the same player.
         let mut groups: Vec<(i32, Role, Vec<Thing>)> = vec![];
         for &(thing, role) in &cast {
@@ -824,23 +831,28 @@ fn ctr_cast(script: &Script, faces: &Faces, scene: u32, ours: &[Role], theirs: &
             if let Some(group) = groups.iter_mut().find(|g| g.0 == n) { group.2.push(thing); }
             else { groups.push((n, role, vec![thing])); }
         }
-        let choices: Vec<Vec<Role>> = groups.iter().map(|(_, preferred, things)| {
+        let mut choices: Vec<Vec<Role>> = groups.iter().map(|(_, preferred, things)| {
             let primary = Some(preferred) == ours.first();
             let side = if ours.contains(preferred) { ours } else { theirs };
             std::iter::once(*preferred).chain(side.iter().copied().filter(|r| !primary && r.0 != preferred.0 && r.1 == preferred.1))
                 .filter(|role| {
                     let Some(skeleton) = skeleton_of(*role, read) else { return false; };
-                    let Some((_, clips)) = packs.entry(skeleton).or_insert_with(|| ctr_movement(scene, skeleton, read)).as_ref() else { return false; };
-                    script.parts.iter().flat_map(|p| &p.acts).all(|(_, action)| match action {
-                        Act::Move(thing, name, _) if things.contains(thing) => clips.contains_key(name),
-                        _ => true,
-                    })
+                    packs.entry(skeleton).or_insert_with(|| ctr_movement(scene, skeleton, read)).as_ref().is_some_and(|(_, clips)| plays(things, clips))
                 }).collect()
         }).collect();
-        let picked = match_roles(&choices)?;
-        for (thing, role) in &mut cast {
-            let Thing::Player(n, _) = thing else { continue; };
-            *role = picked[groups.iter().position(|g| g.0 == *n)?];
+        if !unread {
+            // One nobody can play in full keeps their player, and the scene shows what it can of them.
+            for (choice, group) in choices.iter_mut().zip(&groups) {
+                if choice.is_empty() { choice.push(group.1); }
+            }
+        }
+        match match_roles(&choices) {
+            Some(picked) => for (thing, role) in &mut cast {
+                let Thing::Player(n, _) = thing else { continue; };
+                *role = picked[groups.iter().position(|g| g.0 == *n)?];
+            },
+            None if unread => return None,
+            None => {}
         }
     }
     Some((cast, packs.into_iter().filter_map(|(skeleton, pack)| Some((skeleton, pack?))).collect()))
