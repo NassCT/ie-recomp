@@ -1763,6 +1763,11 @@
     "longShot": "Weitschuss",
     "chainShot": "Kettenschuss",
     "shotBlock": "Schussblock",
+    "letter": {
+      "long": "Weitschuss: geht auch weit vom Tor entfernt.",
+      "chain": "Kettenschuss: führt den Schuss eines Mitspielers weiter.",
+      "block": "Block: kann einen gegnerischen Schuss stoppen."
+    },
     "moveEvolution": "Entwicklung",
     "useCount": "{{count}} Einsätze",
     "powerBonus": "Kraft +{{points}}",

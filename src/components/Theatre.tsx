@@ -72,11 +72,15 @@ export function Theatre({ version, move, ours, theirs }: { version: string; move
     };
     // Reduce motion is the launcher's setting as well as that of the operating system.
     if (motionReduced()) { rest(still()); over(); } else play(false);
+    // Nothing goes on behind another window or a game.
+    const away = () => { if (frame) pause(); else sound.stop(); };
+    window.addEventListener("blur", away);
+    document.addEventListener("visibilitychange", away);
     const watch = new ResizeObserver(() => draw(now));
     watch.observe(canvas);
     const lost = () => { failed = true; cancelAnimationFrame(frame); sound.stop(); setBroken(true); };
     canvas.addEventListener("webglcontextlost", lost);
-    return () => { cancelAnimationFrame(frame); sound.end(); watch.disconnect(); canvas.removeEventListener("webglcontextlost", lost); played.current = null; s.end(); canvas.remove(); };
+    return () => { cancelAnimationFrame(frame); sound.end(); window.removeEventListener("blur", away); document.removeEventListener("visibilitychange", away); watch.disconnect(); canvas.removeEventListener("webglcontextlost", lost); played.current = null; s.end(); canvas.remove(); };
   }, [scene, broken, version, move]);
   if (broken) return <p className="note" role="status">{t("wiki.no3d")}</p>;
   if (read.status !== "ready") return <p className="note" role="status">{t(read.status === "loading" ? "editor.loading" : read.status === "missing" ? "wiki.noTechnique3d" : "wiki.technique3dFailed")}</p>;

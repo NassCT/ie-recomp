@@ -250,7 +250,7 @@ export const powerOf = (m: WorldMove): number => (m.kind === "skill" ? 0 : m.pow
 /** The command's flag is distinct from its kind; DS and 3DS use different long-shot badges. */
 export function moveBadge(move: WorldMove, game: string, language: string): string {
   return move.capability === "chain" ? "C" : move.capability === "block" ? "B" :
-    move.capability === "long" ? (language.startsWith("fr") ? "T" : game === "ie3" ? "L" : "S") : "";
+    move.capability === "long" ? (language.startsWith("fr") || (game === "ie2" && /^(it|es)/.test(language)) ? "T" : game === "ie3" ? "L" : "S") : "";
 }
 
 /** The region of a shop, when its name does not say where it is ("Footech - Nara"): IE3 has the same

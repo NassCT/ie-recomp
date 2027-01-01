@@ -23,7 +23,7 @@ export function PlayerComparison({ player, other, level, setLevel }: { player: W
   const levels = (list: number[]) => list.map((n) => n < 100 ? t("wiki.learnt", { level: n }) : t("wiki.notByLevel")).join(", ");
   const moves = (title: string, rows: NonNullable<typeof pair>["moves"]["common"]) => rows.length > 0 && <Group title={title} count={rows.length}><div className="lns">{rows.map((row) => {
     const move = index.moves.get(row.id);
-    return move && <MoveRow key={row.id} move={move} onClick={() => go({ tab: "moves", id: row.id })}>{move.capability && <small className="wk-move-badge">{moveBadge(move, world.game, i18n.language)}</small>}<small>{[row.left, row.right].filter((l) => l.length).map(levels).join(" / ")}</small></MoveRow>;
+    return move && <MoveRow key={row.id} move={move} onClick={() => go({ tab: "moves", id: row.id })}>{move.capability && <small className="wk-move-badge" title={t(`wiki.letter.${move.capability}`)}>{moveBadge(move, world.game, i18n.language)}</small>}<small>{[row.left, row.right].filter((l) => l.length).map(levels).join(" / ")}</small></MoveRow>;
   })}</div></Group>;
   const names: [FilledName, string][] = [["heart", t("editor.fp")], ["technique", t("editor.tp")], ...statKeys.map((key, i): [FilledName, string] => [statIcons[i], t(`editor.stats.${key}`)])];
   return <>

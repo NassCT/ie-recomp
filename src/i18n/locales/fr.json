@@ -1763,6 +1763,11 @@
     "longShot": "Tir de loin",
     "chainShot": "Tir en chaîne",
     "shotBlock": "Blocage de tir",
+    "letter": {
+      "long": "Tir de loin : peut se tenter loin du but.",
+      "chain": "Tir en chaîne : prolonge le tir d'un coéquipier.",
+      "block": "Blocage : peut arrêter un tir adverse."
+    },
     "moveEvolution": "Évolution",
     "useCount": "{{count}} utilisations",
     "powerBonus": "Puissance +{{points}}",

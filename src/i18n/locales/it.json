@@ -1763,6 +1763,11 @@
     "longShot": "Tiro da lontano",
     "chainShot": "Tiro a catena",
     "shotBlock": "Blocco del tiro",
+    "letter": {
+      "long": "Tiro da lontano: si può tentare lontano dalla porta.",
+      "chain": "Tiro a catena: prolunga il tiro di un compagno.",
+      "block": "Blocco: può fermare un tiro avversario."
+    },
     "moveEvolution": "Evoluzione",
     "useCount": "{{count}} utilizzi",
     "powerBonus": "Potenza +{{points}}",

@@ -1763,6 +1763,11 @@
     "longShot": "Long shot",
     "chainShot": "Chain shot",
     "shotBlock": "Shot block",
+    "letter": {
+      "long": "Long shot: can be tried far from the goal.",
+      "chain": "Chain shot: carries on a teammate's shot.",
+      "block": "Block: can stop a rival's shot."
+    },
     "moveEvolution": "Evolution",
     "useCount": "{{count}} uses",
     "powerBonus": "Power +{{points}}",

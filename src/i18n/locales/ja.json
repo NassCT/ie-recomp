@@ -1731,6 +1731,11 @@
     "longShot": "ロングシュート",
     "chainShot": "シュートチェイン",
     "shotBlock": "シュートブロック",
+    "letter": {
+      "long": "ロングシュート：ゴールから遠くても打てる。",
+      "chain": "シュートチェイン：味方のシュートにつなげる。",
+      "block": "シュートブロック：相手のシュートを止められる。"
+    },
     "moveEvolution": "進化",
     "useCount": "使用 {{count}} 回",
     "powerBonus": "威力 +{{points}}",
