@@ -22,9 +22,9 @@ use std::collections::HashMap;
 use std::io::{Read, Seek};
 
 const ROW: usize = 28;
-/// The field of the scenes, in IE1 then IE2 (`mv03g01`: 1 600 + 3 600 * 3 + 1, and `mv20g01`): dark stands and a dull sky over
-/// a green pitch. The lights and the white of the effects were lost over the blue sky of the player's own school.
-const STADIUM: [u32; 2] = [12_401, 73_601];
+/// The field of the scenes, in IE1 then IE2 (`mv02g01`: 1 600 + 3 600 * 2 + 1, and `mv20g01`): the player's own school, as
+/// in the first matches, then dark stands and a dull sky over a green pitch.
+const STADIUM: [u32; 2] = [8_801, 73_601];
 /// The fields are made five times smaller than the players of the scenes: the goal is then where the game shows it.
 const AROUND: f32 = 5.;
 /// From here on a field put elsewhere is no longer seen: the scripts move it by 100 at most, or by 500 and more.
@@ -430,6 +430,7 @@ impl Actor {
                     look.placed = c.placed.unwrap_or(look.placed);
                     shown = c.picture.as_ref().map_or(shown, |(t, p)| (t, p));
                 }
+                look.placed = look.placed.laid();
                 look.picture = pictures.get(number, i, cloth, shown.0, shown.1).or_else(|| pictures.get(number, i, cloth, &mesh.paint.texture, &mesh.paint.palette)).unwrap_or(0);
                 look
             });

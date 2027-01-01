@@ -154,6 +154,15 @@ pub struct Placed {
     pub by: [f32; 2],
 }
 
+impl Placed {
+    /// As the drawing takes it, from the DS's own numbers: these move and turn a picture from its bottom left corner,
+    /// then its scale is laid over the whole; ours are read from the top left one. Set against films of the games.
+    pub fn laid(self) -> Placed {
+        let ([wide, tall], [sine, cosine], [across, up]) = (self.scale, self.turn, self.by);
+        Placed { by: [wide * (across - sine), 1. + tall * (up - cosine)], ..self }
+    }
+}
+
 impl Default for Placed {
     fn default() -> Placed {
         Placed { scale: [1.; 2], turn: [0., 1.], by: [0.; 2] }
@@ -840,5 +849,18 @@ mod camera_pose_tests {
         let mut d = animation();
         d[68] = 0;
         assert!(camera_pose(&d, 0).is_none());
+    }
+
+    #[test]
+    fn a_picture_is_made_bigger_and_turned_from_its_bottom_left_corner() {
+        let where_is = |p: Placed, [u, v]: [f32; 2]| {
+            let (p, [x, y]) = (p.laid(), [u * p.scale[0], v * p.scale[1]]);
+            [x * p.turn[1] - y * p.turn[0] - p.by[0], x * p.turn[0] + y * p.turn[1] + p.by[1]]
+        };
+        let near = |a: [f32; 2], b: [f32; 2]| assert!((a[0] - b[0]).abs() < 1e-5 && (a[1] - b[1]).abs() < 1e-5, "{a:?} {b:?}");
+        near(where_is(Placed { by: [0.25, 0.5], ..Default::default() }, [0., 0.]), [-0.25, 0.5]);
+        near(where_is(Placed { scale: [2., 3.], ..Default::default() }, [0., 1.]), [0., 1.]);
+        near(where_is(Placed { scale: [2., 3.], by: [0.5, -1.], ..Default::default() }, [0., 1.]), [-1., -2.]);
+        near(where_is(Placed { scale: [2., 2.], turn: [0.6, 0.8], ..Default::default() }, [0., 1.]), [0., 1.]);
     }
 }
