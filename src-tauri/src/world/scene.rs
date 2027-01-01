@@ -29,8 +29,8 @@ const STADIUM: [u32; 2] = [12_401, 73_601];
 const AROUND: f32 = 5.;
 /// From here on a field put elsewhere is no longer seen: the scripts move it by 100 at most, or by 500 and more.
 const AWAY: f32 = 500.;
-/// The number of the shadows, which are not laid over each other: no surface of the cartridges has it.
-const SHADOWS: u8 = 15;
+/// The number of the shadows, which are not laid over each other: those of the cartridges stop at 63.
+const SHADOWS: u8 = 100;
 /// The frames of a movement in a second, at the speed 1; the scripts count in 60ths.
 const RATE: f32 = 15.;
 const TICKS: f32 = 60.;
@@ -317,8 +317,8 @@ fn track(parts: &[(&Part, usize, f32)], thing: Thing, clips: &HashMap<String, Cl
     out
 }
 
-/// The shadows of the DS: eight sides, this far from the middle for a player and for the ball, and black, a third of
-/// what is under them. Measured on films of IE2 on the console.
+/// The shadows of the DS: eight sides, this far from the middle for a player and for the ball, and a third darker than
+/// the grass. Measured on films of IE2 on the console.
 const WIDE: [f32; 2] = [7.3, 3.7];
 const DARK: f32 = 0.32;
 /// A little above the grass.
@@ -711,9 +711,10 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
         }
     }
     let field = track(&parts, Thing::Around, &HashMap::new());
-    for actor in actors.iter().filter(|a| matches!(a.thing, Thing::Player(..) | Thing::Ball)) {
-        objects.extend(actor.shadow(&track(&parts, actor.thing, &actor.clips), &field, &mut pictures));
-    }
+    // On the ground, under the smoke and the lights.
+    let shadows: Vec<Object> = actors.iter().filter(|a| matches!(a.thing, Thing::Player(..) | Thing::Ball))
+        .filter_map(|a| a.shadow(&track(&parts, a.thing, &a.clips), &field, &mut pictures)).collect();
+    objects.splice(0..0, shadows);
     Some(Scene { parts: parts.iter().map(|p| (p.1 as u32, p.2)).collect(), frames, objects, pictures: pictures.all })
 }
 

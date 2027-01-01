@@ -127,17 +127,24 @@ void main() {
   place = vec2(p.x * turned.y - p.y * turned.x, p.x * turned.x + p.y * turned.y) + put.zw;
   colour = vec4(mix(paint.rgb, tint.rgb, tint.a), paint.a);
 }`;
+const FINE = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+`;
 // With a number, what is kept is not a colour but that number and how near the point is, for the DS's lines.
-const FRAGMENT = `precision highp float; uniform sampler2D cloth; uniform vec2 kept; uniform vec4 ink; uniform float number; varying vec2 place; varying vec4 colour;
+const FRAGMENT = `${FINE} uniform sampler2D cloth; uniform vec2 kept; uniform vec4 ink; uniform float number; varying vec2 place; varying vec4 colour;
 void main() {
   vec4 c = texture2D(cloth, place) * colour;
   if (c.a <= kept.x || c.a > kept.y) discard;
   vec2 near = fract(min(gl_FragCoord.w * 4., .9999) * vec2(1., 255.));
   gl_FragColor = number > 0. ? vec4(number / 255., near.x - near.y / 255., near.y, 1.) : mix(c, vec4(ink.rgb, 1.), ink.a);
 }`;
-/** The DS draws a dark line, one of its points wide, inside what stands before something of another number. */
+/** The DS draws a dark line, one of its points wide, inside what stands before something of another number.
+ * Not inside the field, whose number is the last one (63, and one more here). */
 const POINT = `attribute vec3 at; varying vec2 place; void main() { place = at.xy * .5 + .5; gl_Position = vec4(at.xy, 0., 1.); }`;
-const EDGE = `precision highp float; uniform sampler2D cloth; uniform vec3 reach; varying vec2 place;
+const EDGE = `${FINE} uniform sampler2D cloth; uniform vec3 reach; varying vec2 place;
 float near(vec4 c) { return c.g + c.b / 255.; }
 void main() {
   vec4 here = texture2D(cloth, place);
