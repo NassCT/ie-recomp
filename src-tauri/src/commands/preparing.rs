@@ -17,6 +17,9 @@ pub(crate) struct TrackedStep {
     #[cfg(target_os = "android")]
     #[serde(skip_serializing_if = "Option::is_none")]
     native_elapsed_ms: Option<u64>,
+    #[cfg(target_os = "android")]
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    battery_low: bool,
 }
 impl From<prepare::Step> for TrackedStep {
     fn from(step: prepare::Step) -> Self {
@@ -26,6 +29,8 @@ impl From<prepare::Step> for TrackedStep {
             compile_measurement: None,
             #[cfg(target_os = "android")]
             native_elapsed_ms: None,
+            #[cfg(target_os = "android")]
+            battery_low: false,
         }
     }
 }
@@ -366,6 +371,7 @@ fn finish_mobile_preparation(
                             step: prepare::Step { step: label, progress: -1.0, detail: String::new() },
                             compile_measurement,
                             native_elapsed_ms: crate::preparation_measurement::duration_ms(status.native_elapsed_ms),
+                            battery_low: status.battery_low,
                         });
                     } else {
                         prep_state().unknown(id);

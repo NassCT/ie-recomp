@@ -912,6 +912,9 @@
     "explanation": "Um backup é feito antes de cada sessão (ajuste em Configurações › Saves e arquivos)."
   },
   "prep": {
+    "timeLeft": "Faltam cerca de {{count}} min",
+    "timeLeftShort": "Falta menos de um minuto",
+    "batteryLow": "Bateria fraca: conecte o telefone. Se parar, o que já foi feito fica guardado.",
     "start": "Preparar o jogo",
     "notStarted": "Este jogo ainda não está pronto e nada está em andamento.",
     "welcome": "Boas-vindas ao IE Recomp",

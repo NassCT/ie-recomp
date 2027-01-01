@@ -6,6 +6,7 @@
 //! at runtime; only the dump's path is stored in `<data>/cartridge/<stem>.3ds.path` (or a player
 //! copy at `<data>/cartridge/<stem>.3ds`).
 
+use crate::object_cache::ObjectCache;
 use crate::cartridge::Version;
 use crate::error::{create_failed, fail};
 use crate::paths::Paths;
@@ -551,7 +552,8 @@ fn build(paths: &Paths, sdk: &Sdk3ds, version: &Version, dump_path: &Path, repor
     if jobs.is_empty() {
         return Err(fail("prepare.recompileFailed").into());
     }
-    prepare::compile_jobs(paths, &jobs, report, cancel)?;
+    let kept = ObjectCache::open(&paths.local, &version.stem, &tc.cc);
+    prepare::compile_jobs(paths, &jobs, kept.as_ref(), report, cancel)?;
 
     // 4. Link shared module <local>/game/3ds-<stem>/ie3_eur.{dll,so,dylib}
     prepare::go_on(cancel)?;
@@ -574,7 +576,7 @@ fn build(paths: &Paths, sdk: &Sdk3ds, version: &Version, dump_path: &Path, repor
     if !cfg!(target_os = "macos") {
         link.push("-lm".into());
     }
-    prepare::run_or_cancel(&link, cancel).map_err(|e| match e {
+    prepare::link_objects(paths, &link, &jobs, kept.as_ref(), report, cancel).map_err(|e| match e {
         Stop::Cancelled => {
             let _ = std::fs::remove_file(&staged);
             prepare::cancelled()
@@ -596,6 +598,9 @@ fn build(paths: &Paths, sdk: &Sdk3ds, version: &Version, dump_path: &Path, repor
     copy_runtime(paths, sdk)?;
     std::fs::write(stamp_file(paths, version), format!("{}\n", stamp(paths, sdk)))
         .map_err(|e| fail("fs.writeFailed").with("path", stamp_file(paths, version).display()).detail(e))?;
+    if let Some(k) = kept {
+        k.clean();
+    }
     let _ = std::fs::remove_dir_all(&work);
     Ok(())
 }
@@ -689,6 +694,18 @@ mod tests {
         assert_eq!(readiness_of(&paths, Some(&newer), ogre), Readiness::NeedsBuild);
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A real cartridge and a real kit; again with another kit, in the same folder, to see what is kept:
+    /// IE3_ROM=… IE3_KIT=… IE_TEST_DIR=… cargo test --lib real_3ds_preparation -- --ignored
+    #[test]
+    #[ignore]
+    fn real_3ds_preparation() {
+        let [rom, kit, d] = ["IE3_ROM", "IE3_KIT", "IE_TEST_DIR"].map(|n| PathBuf::from(std::env::var(n).expect(n)));
+        let paths = Paths { data: d.join("data"), shots: d.join("shots"), local: d.join("local"), single: false };
+        let sdk = Sdk3ds::open(kit).expect("kit");
+        prepare(&paths, Some(&sdk), Some(&rom), None, &|_| {}, &AtomicBool::new(false)).unwrap();
+        assert_eq!(readiness_of(&paths, Some(&sdk), crate::game::version()), Readiness::Ready);
     }
 
     #[test]

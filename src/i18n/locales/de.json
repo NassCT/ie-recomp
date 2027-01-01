@@ -1592,6 +1592,9 @@
     "explanation": "Vor jeder Sitzung wird eine Sicherung erstellt (Einstellungen unter Einstellungen › Spielstände und Dateien)."
   },
   "prep": {
+    "timeLeft": "Noch etwa {{count}} Min.",
+    "timeLeftShort": "Noch weniger als eine Minute",
+    "batteryLow": "Akku schwach: Schließ dein Telefon an. Falls es anhält, bleibt der Fortschritt erhalten.",
     "nativeRetry": "Erneute Kompilierung",
     "nativeUnits": "C-Einheiten bereit: {{done}} / {{total}}",
     "nativeSourceBytes": "Verarbeitete Quellen: {{done}} / {{total}}",
@@ -1617,7 +1620,7 @@
     "repreparePick": "Modul auswählen",
     "reprepareWarning": "Nur diese Edition wird akzeptiert: {{game}} ({{code}}). Das aktuelle Modul bleibt bis zur Prüfung des neuen unverändert. Das bisherige Modul und der automatische Spielstand werden privat archiviert. Spielstände und manuelle Speicherzustände bleiben erhalten, ihre Kompatibilität ist aber nicht garantiert. Das Archiv benötigt Speicherplatz; die Wiederherstellung ist im Launcher noch nicht verfügbar.",
     "mobileIntro": "Wähle die Datei deiner eigenen Inazuma-Eleven-Cartridge. Der Launcher bereitet das Spiel auf dem Telefon vor, ohne das Original zu verändern.",
-    "mobileWait": "Die Dauer hängt vom Telefon, Spiel und bereits gespeicherter Arbeit ab. Die verbleibende Zeit lässt sich nicht zuverlässig schätzen. Lass das Telefon bei starker Wärme vor dem Fortsetzen abkühlen.",
+    "mobileWait": "Die Dauer hängt vom Telefon, Spiel und bereits gespeicherter Arbeit ab. Die verbleibende Zeit erscheint während der Kompilierung. Lass das Telefon bei starker Wärme vor dem Fortsetzen abkühlen.",
     "desktopWait": "Die Dauer hängt von Spiel, Computer und gespeicherter Arbeit ab. Lass den Launcher geöffnet; die verbleibende Zeit lässt sich nicht zuverlässig schätzen.",
     "mobileStopped": "Vorbereitung gestoppt. Wähle dieselbe Cartridge, um erhaltene Arbeit erneut zu nutzen.",
     "checkingTitle": "Vorbereitung überprüfen",

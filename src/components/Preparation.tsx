@@ -17,7 +17,7 @@ import { cartridgeTitle, isComingSoon, otherThanAsked } from "../lib/cartridges"
 import type { Prep, PrepActions } from "../lib/preparation";
 import { gameName, gameOfCode, pickCartridge, readiness, type Kit3dsStatus, type Readiness } from "../data/source";
 
-import { androidCompileMeasurement, elapsedLabel, elapsedMs, measuredPreparation, monotonicNow, phaseSteps, preparationPhase } from "../lib/preparation";
+import { androidCompileMeasurement, CompilePace, elapsedLabel, elapsedMs, measuredPreparation, monotonicNow, phaseSteps, preparationPhase } from "../lib/preparation";
 
 type Props = {
   /** Away from the home page, the preparation stays mounted but hidden: it keeps its state and
@@ -59,6 +59,7 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
   const current = useRef({ shown: game?.id ?? "", visible, busy, unknown, readinessUnknown });
   current.current = { shown: game?.id ?? "", visible, busy, unknown, readinessUnknown };
   const [readingTime, setReadingTime] = useState(monotonicNow);
+  const pace = useRef(new CompilePace());
   useEffect(() => {
     if (!busy || !clock || clock.native) return;
     setReadingTime(monotonicNow());
@@ -205,6 +206,8 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
   const { fraction, files } = measuredPreparation(step, android);
   const nativeUnits = androidCompileMeasurement(step, android, unknown || cancelling);
   const elapsed = elapsedMs(clock, readingTime);
+  const left = nativeUnits ? pace.current.left(nativeUnits.sourceBytesDone, nativeUnits.sourceBytesTotal, nativeUnits.completed, nativeUnits.reused, monotonicNow())
+    : files ? pace.current.left(files.done, files.total, files.done, files.reused, monotonicNow()) : null;
   const stage = nativeUnits?.attempt === 2 ? t("prep.nativeRetry")
     : step?.step === "done" ? t("prep.finalizing") : step ? t(`prep.step.${step.step}`, { defaultValue: t("prep.step.start") }) : t("prep.step.start");
   // Unknown progress never becomes a numerical bar, and a completed sub-step
@@ -237,6 +240,8 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
                 })}</small>}
                 {nativeUnits.reused > 0 && <small>{t(nativeUnits.cacheVerified ? "prep.nativeCacheVerified" : "prep.nativeCacheAccepted", { count: nativeUnits.reused })}</small>}
               </>}
+              {left !== null && !unknown && !cancelling && <small>{left < 60_000 ? t("prep.timeLeftShort") : t("prep.timeLeft", { count: Math.ceil(left / 60_000) })}</small>}
+              {step?.batteryLow && !unknown && !cancelling && <small role="status">{t("prep.batteryLow")}</small>}
               {unknown && <small role="status">{t("prep.reconnecting")}</small>}
             </div>
             {elapsed !== null && <span className="prep-time">{t(clock?.native ? "prep.nativeElapsedTime" : clock?.observedOnly ? "prep.observedTime" : "prep.elapsedTime", { time: elapsedLabel(elapsed) })}</span>}

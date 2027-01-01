@@ -875,6 +875,9 @@
     "explanation": "Przed każdą sesją tworzona jest kopia zapasowa (ustawienia w sekcji Ustawienia › Zapisy i pliki)."
   },
   "prep": {
+    "timeLeft": "Zostało około {{count}} min",
+    "timeLeftShort": "Została mniej niż minuta",
+    "batteryLow": "Słaba bateria: podłącz telefon. Jeśli praca się zatrzyma, to, co zrobione, zostanie.",
     "start": "Przygotuj grę",
     "notStarted": "Ta gra nie jest jeszcze gotowa i nic się teraz nie dzieje.",
     "welcome": "Witamy w IE Recomp",

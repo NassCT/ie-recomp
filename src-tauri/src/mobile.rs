@@ -272,6 +272,9 @@ pub struct PreparationStatus {
     pub compile_measurement: Option<CompileMeasurement>,
     #[serde(default, deserialize_with = "soft_optional")]
     pub native_elapsed_ms: Option<u64>,
+    /// Little battery left, and not charging (PrepareService.batteryLow).
+    #[serde(default)]
+    pub battery_low: bool,
     #[serde(default)]
     pub committed_code: Option<String>,
     #[serde(default)]

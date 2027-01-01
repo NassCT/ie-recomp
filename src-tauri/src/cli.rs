@@ -653,7 +653,8 @@ pub fn run_prepare(paths: &Paths, sdk: Option<&Sdk>, inputs: &[(&'static Version
             let (from, to, text) = stage(s.step);
             let mut text = text.to_string();
             if s.step == "compile" {
-                if let Some((files, cores)) = s.detail.split_once('|') {
+                let mut counts = s.detail.split('|');
+                if let (Some(files), Some(cores)) = (counts.next(), counts.next()) {
                     text = format!("{text} ({files} files, {cores} cores)");
                 }
             }

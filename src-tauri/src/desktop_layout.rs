@@ -306,7 +306,7 @@ fn verify_entry(source: &Path, to: &Path, source_root: &Path, depth: usize) -> R
 }
 
 #[cfg(windows)]
-fn available_space(path: &Path) -> io::Result<u64> {
+pub(crate) fn available_space(path: &Path) -> io::Result<u64> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
     let wide: Vec<_> = path.as_os_str().encode_wide().chain([0]).collect();
@@ -316,7 +316,7 @@ fn available_space(path: &Path) -> io::Result<u64> {
 }
 
 #[cfg(unix)]
-fn available_space(path: &Path) -> io::Result<u64> {
+pub(crate) fn available_space(path: &Path) -> io::Result<u64> {
     use std::os::unix::ffi::OsStrExt;
     let path = std::ffi::CString::new(path.as_os_str().as_bytes()).map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))?;
     let mut info = std::mem::MaybeUninit::<libc::statvfs>::uninit();
@@ -327,7 +327,7 @@ fn available_space(path: &Path) -> io::Result<u64> {
 }
 
 #[cfg(not(any(windows, unix)))]
-fn available_space(_path: &Path) -> io::Result<u64> {
+pub(crate) fn available_space(_path: &Path) -> io::Result<u64> {
     Err(io::Error::new(io::ErrorKind::Unsupported, "Available storage unknown"))
 }
 
