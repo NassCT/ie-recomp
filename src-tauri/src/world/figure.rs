@@ -241,7 +241,7 @@ impl Figure {
             let mut frames = vec![];
             for (i, c) in m.clips.iter().enumerate() {
                 let steps = ((c.last - c.first).max(0.) * speed / c.speed.max(0.05)).round() as usize;
-                if frames.len() + steps > MOST_FRAMES { return None; }
+                if steps > MOST_FRAMES - frames.len().min(MOST_FRAMES) { return None; }
                 // The last picture of a part is the first of the next.
                 for k in 0..steps + (i + 1 == m.clips.len()) as usize {
                     let at = c.first + (c.last - c.first) * k as f32 / steps.max(1) as f32;

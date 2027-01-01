@@ -154,7 +154,7 @@ fn cwav(d: &[u8], most: usize) -> Option<(Vec<i16>, Option<u32>)> {
                 let (scale, set) = (frame[0] & 15, (frame[0] >> 4 & 7) as usize * 2);
                 for code in frame[1..].iter().flat_map(|b| [b >> 4, b & 15]) {
                     let step = ((code as i32) << 28 >> 28) * (1 << scale) * 2048;
-                    let sample = ((step + 1024 + weights[set] * last + weights[set + 1] * before) >> 11).clamp(-32768, 32767);
+                    let sample = ((step + 1024).wrapping_add(weights[set] * last).wrapping_add(weights[set + 1] * before) >> 11).clamp(-32768, 32767);
                     (before, last) = (last, sample);
                     out.push(sample as i16);
                 }

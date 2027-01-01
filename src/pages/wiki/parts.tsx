@@ -34,7 +34,7 @@ export function Tiles<T>({ items, on, narrowest = 250, resetKey, keyOf, empty, c
 
 /** A record in the list: its picture, its name, a line about it, and what it is worth. */
 export function Tile({ on, title, picture, name, worth, children, onClick }: { on: boolean; title: string; picture: ReactNode; name: string; worth?: ReactNode; children?: ReactNode; onClick: () => void }) {
-  return <button type="button" className={`mvt${on ? " selected" : ""}`} title={title} onClick={onClick}>{picture}<span className="mvt-name"><b>{name}</b><small>{children}</small></span>{worth && <span className="mvt-worth">{worth}</span>}</button>;
+  return <button type="button" className={`mvt${on ? " selected" : ""}`} aria-pressed={on} title={title} onClick={onClick}>{picture}<span className="mvt-name"><b>{name}</b><small>{children}</small></span>{worth && <span className="mvt-worth">{worth}</span>}</button>;
 }
 
 /** The scene of a technique, on those who learn it. */

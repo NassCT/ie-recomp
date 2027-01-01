@@ -100,8 +100,8 @@ async function work() {
   while ((drawn = waiting.pop())) {
     const { key } = drawn;
     try {
-      const kept = await onShelf(key), still = kept === undefined ? await take(drawn) : kept;
-      if (kept === undefined) void keep(key, still);
+      const kept = await onShelf(key), still = kept ?? await take(drawn);
+      if (still && !kept) void keep(key, still);
       known.set(key, still);
       drawn.answer.forEach((tell) => tell(still));
     } catch (e) {

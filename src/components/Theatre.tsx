@@ -71,7 +71,8 @@ export function Theatre({ version, move, ours, theirs }: { version: string; move
       hear: () => { if (heard.current && frame) sound.play(now); else sound.stop(); },
     };
     // Reduce motion is the launcher's setting as well as that of the operating system.
-    if (motionReduced()) { rest(still()); over(); } else play(false);
+    // Read while one is elsewhere, it waits.
+    if (motionReduced() || document.hidden || !document.hasFocus()) { rest(still()); over(); } else play(false);
     // Nothing goes on behind another window or a game.
     const away = () => { if (frame) pause(); else sound.stop(); };
     window.addEventListener("blur", away);

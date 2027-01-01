@@ -23,7 +23,8 @@ export function sceneSound(read: () => Promise<ArrayBuffer>) {
     for (let side = 0; side < 2; side++) { const to = buffer.getChannelData(side); for (let i = 0; i < frames; i++) to[i] = samples[2 * i + side] / 32768; }
     return buffer;
   }).catch((e) => { console.error("Could not read the sound of the scene", e); return null; }));
-  const stop = () => { turn++; try { source?.stop(); } catch { /* already over */ } source = null; };
+  // Nothing heard: the sound card is given back.
+  const stop = () => { turn++; try { source?.stop(); } catch { /* already over */ } source = null; void out?.suspend().catch(() => {}); };
   return {
     /** From this moment of the scene, in seconds. */
     play(seconds: number) {
@@ -41,6 +42,8 @@ export function sceneSound(read: () => Promise<ArrayBuffer>) {
         source = context.createBufferSource();
         source.buffer = buffer;
         source.connect(level);
+        const mineToo = source;
+        source.onended = () => { if (source === mineToo) stop(); };
         source.start(0, at);
       }).catch(() => {});
     },

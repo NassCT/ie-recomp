@@ -43,6 +43,8 @@ export function PlayersTab() {
   // What the list is sorted by.
   const worth = (p: WorldPlayer): ReactNode => (filter.order === "cost" ? p.search && p.search[1] > 0 && <><strong>{p.search[1].toLocaleString(i18n.language)}</strong><small>{t("editor.recruitCost")}</small></> : p.search && <small>{t("wiki.lv", { level: p.search[0] })}</small>);
   const filtered = list.length !== index.roster.filter((p) => p.position).length;
+  // Nobody of that name in this game, whatever the other filters leave out.
+  const unknown = useMemo(() => !list.length && !listedPlayers(world, index, { ...everyone, query: foldQuery(filter.query) }, foldQuery, favorites, marked).length, [list, world, index, filter.query, favorites, marked]);
   return (
     <div className="wk-body wk-people">
       <div className={`wk-filters${filter.favoriteOnly ? " wk-with-plan" : ""}`}>
@@ -70,7 +72,7 @@ export function PlayersTab() {
           <p className="wk-plan-note">{t(plan.total ? "wiki.recruitMarksLocal" : "wiki.planEmpty")}</p>
         </div>}
       </div>
-      <Tiles items={list} on={player} narrowest={210} empty={<Elsewhere query={foldQuery(filter.query)} />} keyOf={(p) => p.uid} resetKey={`${filter.query}|${filter.position}|${filter.element}|${filter.region}|${filter.recruit}|${filter.edition}|${filter.favoriteOnly}|${filter.plan}|${filter.order}`}>
+      <Tiles items={list} on={player} narrowest={210} empty={unknown ? <Elsewhere query={foldQuery(filter.query)} /> : undefined} keyOf={(p) => p.uid} resetKey={`${filter.query}|${filter.position}|${filter.element}|${filter.region}|${filter.recruit}|${filter.edition}|${filter.favoriteOnly}|${filter.plan}|${filter.order}`}>
         {(p, on) => {
           const team = index.teams.get(p.uid)?.[0]?.name, note = marked.has(p.uid) ? t("wiki.markedRecruit") : favorites.has(p.uid) ? t("wiki.inNotebook") : "";
           return <Tile key={p.uid} on={on || p === rival} title={playerLabel(p.name, team)} picture={<Face uid={p.uid} element={p.element} />} name={p.name} worth={worth(p)} onClick={() => choose(p.uid)}><ElementIcon element={p.element} />{t(`wiki.pos.${p.position}`)}{p.edition && <em title={t(`games.${p.edition}`)}>{t(`saves.versionShort.${p.edition}`)}</em>}{note && <span title={note} className={marked.has(p.uid) ? "marked" : undefined}><Icon name={marked.has(p.uid) ? "check" : "star"} /><span className="sr-only">{note}</span></span>}{team && <i>{team}</i>}</Tile>;
@@ -90,7 +92,7 @@ function Elsewhere({ query }: { query: string }) {
   useEffect(() => {
     if (!asks) return;
     let alive = true;
-    const wait = setTimeout(() => void findElsewhere(others.map((g) => g.id), i18n.language, query, foldQuery).then((players) => { if (alive) setFound({ query, players }); }), 400);
+    const wait = setTimeout(() => void findElsewhere(others, i18n.language, query, foldQuery).then((players) => { if (alive) setFound({ query, players }); }), 400);
     return () => { alive = false; clearTimeout(wait); };
   }, [asks, others, i18n.language, query]);
   const gameOf = (id: string) => { const g = others.find((o) => o.id === id); return g ? gameInFull(t, g) : id; };
@@ -173,7 +175,7 @@ function PlayerPage({ player, comparing, rival, compare }: { player: WorldPlayer
     const value = preview ? preview[i] : pair[1];
     return <div className="st" key={name}><Icon name={icon} /><span>{name}</span><small>{pair[0]}</small>{value !== undefined ? <Meter from={pair[0]} to={value} max={max} /> : <span title={t("wiki.previewUnknown")}>–</span>}<b>{value ?? "–"}</b></div>;
   };
-  const toggle = player.position && <div className="chips"><Chip icon="player" on={comparing} onClick={() => compare(!comparing)}>{t("wiki.comparePlayers")}</Chip></div>;
+  const toggle = player.position && <div className="chips" key="compare"><Chip icon="player" on={comparing} onClick={() => compare(!comparing)}>{t("wiki.comparePlayers")}</Chip></div>;
   if (comparing) return <div className="vp wk-side">{toggle}<PlayerComparison player={player} other={rival} level={level} setLevel={setLevel} /></div>;
   return (
     <div className="vp wk-side">
