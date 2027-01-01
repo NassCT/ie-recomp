@@ -1383,7 +1383,7 @@ describe("Mobile editor panes, honest numeric drafts and responsive controls", (
     assert.match(team, /s\.id !== e\.pointerId/);
     assert.match(team, /onLostPointerCapture=\{cancel\}/);
     assert.match(team, /label=\{t\("editor.nudgeLeft"\)\}/);
-    assert.match(editor, /saving\.current \|\| !pending/);
+    assert.match(editor, /saving\.current \|\| !\(pending \|\| book\.again\)/);
     assert.match(editor, /inert=\{busy\} aria-busy=\{busy\}/);
     assert.match(editor, /editor3dsData\(lang, game.id\)/);
     assert.match(editor, /editorData\(game.id\)/);
