@@ -387,8 +387,14 @@ pub struct Units {
     pub play: Play,
 }
 
-/// The archive path of a language's table ("": the one of every language).
+/// Edited tables that the game reads in `inazuma3_ogre` on the six cartridges. Lightning Bolt and Bomb Blast also hold
+/// them in `inazuma3`, the same byte for byte, and never open that copy (seen in the reads of a match of Lightning
+/// Bolt: of the two copies of a table, it is the one of `inazuma3` only when they differ).
+const SHARED: [&str; 5] = ["command.dat", "command.STR", "gamerule.dat", "fmt.pkb", "HeadhuntData.dat"];
+
+/// The archive path of a language's table ("": the one of every language), where the game reads it.
 pub fn table_path(lang: &str, tree: &str, name: &str) -> String {
+    let tree = if SHARED.contains(&name) { "inazuma3_ogre" } else { tree };
     if lang.is_empty() {
         return format!("{tree}/data_iz/logic/{name}");
     }
@@ -1731,6 +1737,14 @@ mod tests {
         let ini = std::fs::read_to_string(dir.join("mod.ini")).unwrap();
         assert!(ini.contains("1 players, 1 techniques, 1 teams"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Lightning Bolt and Bomb Blast read some tables in the tree of Team Ogre Attacks!.
+    #[test]
+    fn a_table_is_where_the_game_reads_it() {
+        assert_eq!(table_path("fr", "inazuma3", "command.dat"), "fr/inazuma3_ogre/data_iz/logic/command.dat");
+        assert_eq!(table_path("", "inazuma3", "fmt.pkb"), "inazuma3_ogre/data_iz/logic/fmt.pkb");
+        assert_eq!(table_path("fr", "inazuma3", "team.pkb"), "fr/inazuma3/data_iz/logic/team.pkb");
     }
 
     /// Renamed techniques and teams get their name pictures drawn in the mod (in the language of
