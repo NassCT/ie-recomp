@@ -138,6 +138,10 @@ pub struct Material {
     pub whole: bool,
     /// Its turn among the surfaces seen through, whichever model they are of (3DS): the lowest goes first.
     pub turn: u8,
+    /// Seen through, it still hides what comes after it behind it (3DS).
+    pub hides: bool,
+    /// A dark line runs around it, as the game draws around the players, the ball and the effects.
+    pub lined: bool,
     /// How the texture is placed: its scale, its turn (sine, cosine), its move.
     pub placed: Placed,
 }

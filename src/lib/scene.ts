@@ -1,12 +1,14 @@
 // The scene of a special technique, as Rust's world/scene.rs sends it, and its drawing with WebGL: the
 // players, the ball, the effects and the camera at any moment.
 
-interface Mesh { ways: number; count: number; /** joint, place, place on the texture, colour and whether it has one */ corners: Float32Array; joints: Uint16Array }
+interface Mesh { ways: number; count: number; /** place, place on the texture, colour and whether it has one, normal */ corners: Float32Array; joints: Uint16Array }
 interface Thing { flat: boolean; joints: number; meshes: Mesh[]; shown: Uint32Array; /** a state: its joints, then its meshes' looks */ states: Float32Array; pictures: Uint32Array; size: number }
 interface Picture { width: number; height: number; rgba: Uint8Array; soft: boolean; /** without a hole */ solid: boolean }
-export interface Scene { parts: { from: number; frames: number; lasts: number }[]; camera: Float32Array; pictures: Picture[]; things: Thing[]; seconds: number }
+export interface Scene { parts: { from: number; frames: number; lasts: number }[]; camera: Float32Array; pictures: Picture[]; things: Thing[]; seconds: number; /** of a 3DS game */ wide: boolean }
 
-const NONE = 0xffffffff, JOINT = 12, LOOK = 11, CORNER = 9, VERTEX_SIZE = 9;
+/** A mesh's ways: it is laid whole, it hides what comes after it, and a dark line runs around it. */
+const WHOLE_LAID = 1 << 13, HIDES = 1 << 22, LINED = 1 << 23;
+const NONE = 0xffffffff, JOINT = 12, LOOK = 11, CORNER = 12, VERTEX_SIZE = 12;
 
 export function readScene(buffer: ArrayBuffer): Scene {
   // Everything is 32-bit aligned. Check each declared count against the remaining
@@ -47,17 +49,18 @@ export function readScene(buffer: ArrayBuffer): Scene {
     if (shown.some((v) => v !== NONE && v >= countStates)) bad();
     room(length * 2);
     const meshes = Array.from({ length }, () => {
-      const ways = next(), count = next();
-      room(count * 7);
+      const ways = next(), count = next(), size = ways & LINED ? 8 : 7;
+      room(count * size);
       const corners = new Float32Array(count * CORNER), own = new Uint16Array(count);
       for (let i = 0; i < count; i++) {
-        const start = take(7);
+        const start = take(size);
         if (words[start] >= joints) bad();
         own[i] = words[start];
         const positions = reals.subarray(start + 1, start + 6);
         finite(positions);
         corners.set(positions, i * CORNER);
         for (let k = 0; k < 4; k++) corners[i * CORNER + 5 + k] = k < 3 ? bytes[(start + 6) * 4 + k] / 255 : bytes[(start + 6) * 4 + 3];
+        if (size === 8) for (let k = 0; k < 3; k++) corners[i * CORNER + 9 + k] = (bytes[(start + 7) * 4 + k] << 24 >> 24) / 127;
       }
       return { ways, count, corners, joints: own };
     });
@@ -80,7 +83,7 @@ export function readScene(buffer: ArrayBuffer): Scene {
   if (at !== words.length) bad();
   const seconds = parts.reduce((all, p) => all + (p.frames - 1) * p.lasts, 0);
   if (!Number.isFinite(seconds)) bad();
-  return { parts, camera, pictures, things, seconds };
+  return { parts, camera, pictures, things, seconds, wide: things.some((t) => t.meshes.some((m) => m.ways & (WHOLE_LAID | HIDES))) };
 }
 
 /** The two frames a moment is between, and how far from the first. */
@@ -100,24 +103,31 @@ const cross = (a: Three, b: Three): Three => [a[1] * b[2] - a[2] * b[1], a[2] * 
 const unit = (v: Three): Three => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 const dot = (a: Three, b: Three) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-/** How much the camera sees, up and down: half of it, as a slope. */
-const OPEN = 0.36;
+/** How much the camera sees, up and down: half of it, as a slope, on the DS and on the 3DS. */
+const OPEN = 0.36, OPEN_3DS = 0.3445;
+/** The 3DS draws the line as a larger copy seen from inside: how far out (for a slope of one), and its
+ * colour. Ours is also a hair further away, or a fold of a cape would be covered by its own line. */
+const OUT = 1 / 256, LINE = [78 / 255, 60 / 255, 44 / 255];
 /** From here on a point is whole, nothing is seen through it. */
 const WHOLE = 0.98;
+/** Below it the 3DS draws no line. */
+const ALL = 0.997;
 const NEAR = 1, FAR = 6000;
 /** The console's screen, in its own points. */
 const SCREEN = [256, 192];
 
-const VERTEX = `attribute vec3 at; attribute vec2 uv; attribute vec4 tint;
-uniform mat4 view; uniform vec4 paint; uniform vec4 put; uniform vec2 turned; varying vec2 place; varying vec4 colour;
+const VERTEX = `attribute vec3 at; attribute vec2 uv; attribute vec4 tint; attribute vec3 normal;
+uniform mat4 view; uniform vec4 paint; uniform vec4 put; uniform vec2 turned; uniform float out_; varying vec2 place; varying vec4 colour;
 void main() {
   gl_Position = view * vec4(at, 1.);
+  gl_Position.xy += (view * vec4(normal, 0.)).xy * gl_Position.w * out_;
+  gl_Position.z += out_ * 30.;
   vec2 p = uv * put.xy;
   place = vec2(p.x * turned.y - p.y * turned.x, p.x * turned.x + p.y * turned.y) + put.zw;
   colour = vec4(mix(paint.rgb, tint.rgb, tint.a), paint.a);
 }`;
-const FRAGMENT = `precision mediump float; uniform sampler2D cloth; uniform vec2 kept; varying vec2 place; varying vec4 colour;
-void main() { vec4 c = texture2D(cloth, place) * colour; if (c.a <= kept.x || c.a > kept.y) discard; gl_FragColor = c; }`;
+const FRAGMENT = `precision mediump float; uniform sampler2D cloth; uniform vec2 kept; uniform vec4 ink; varying vec2 place; varying vec4 colour;
+void main() { vec4 c = texture2D(cloth, place) * colour; if (c.a <= kept.x || c.a > kept.y) discard; gl_FragColor = mix(c, vec4(ink.rgb, 1.), ink.a); }`;
 
 /** Draws scenes on a canvas; null where WebGL is missing. */
 export function theatre(canvas: HTMLCanvasElement) {
@@ -131,9 +141,9 @@ export function theatre(canvas: HTMLCanvasElement) {
   }
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  const where = Object.fromEntries(["view", "paint", "put", "turned", "kept"].map((n) => [n, gl.getUniformLocation(program, n)]));
-  const inputs = ([["at", 3, 0], ["uv", 2, 12], ["tint", 4, 20]] as const).map(([name, n, from]) => [gl.getAttribLocation(program, name), n, from]);
-  let scene: Scene | null = null, textures: WebGLTexture[][] = [], room = new Float32Array(0);
+  const where = Object.fromEntries(["view", "paint", "put", "turned", "kept", "out_", "ink"].map((n) => [n, gl.getUniformLocation(program, n)]));
+  const inputs = ([["at", 3, 0], ["uv", 2, 12], ["tint", 4, 20], ["normal", 3, 36]] as const).map(([name, n, from]) => [gl.getAttribLocation(program, name), n, from]);
+  let scene: Scene | null = null, open = OPEN, textures: WebGLTexture[][] = [], room = new Float32Array(0);
   const buffer = gl.createBuffer();
   const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
   const drop = () => { textures.flat().forEach((t) => gl.deleteTexture(t)); textures = []; scene = null; };
@@ -155,7 +165,7 @@ export function theatre(canvas: HTMLCanvasElement) {
   const view = (a: number, b: number, far: number, wide: number) => {
     const c = scene!.camera, of = (k: number) => [0, 1, 2].map((i) => c[a * 9 + k + i] + (c[b * 9 + k + i] - c[a * 9 + k + i]) * far) as Three;
     const eye = of(0), look = of(3), back = unit([eye[0] - look[0], eye[1] - look[1], eye[2] - look[2]]), across = unit(cross(of(6), back)), up = cross(back, across);
-    const x = 1 / (OPEN * wide), y = 1 / OPEN, z = (FAR + NEAR) / (NEAR - FAR), w = (2 * FAR * NEAR) / (NEAR - FAR), d = dot(back, eye);
+    const x = 1 / (open * wide), y = 1 / open, z = (FAR + NEAR) / (NEAR - FAR), w = (2 * FAR * NEAR) / (NEAR - FAR), d = dot(back, eye);
     return new Float32Array([
       across[0] * x, up[0] * y, back[0] * z, -back[0],
       across[1] * x, up[1] * y, back[1] * z, -back[1],
@@ -167,6 +177,7 @@ export function theatre(canvas: HTMLCanvasElement) {
     show(s: Scene) {
       drop();
       scene = s;
+      open = s.wide ? OPEN_3DS : OPEN;
       room = new Float32Array(Math.max(0, ...s.things.flatMap((t) => t.meshes.map((m) => m.count))) * VERTEX_SIZE);
     },
     /** `size`: the picture's, in points, for a canvas that is not on the page. */
@@ -183,9 +194,9 @@ export function theatre(canvas: HTMLCanvasElement) {
       const s = scene;
       // What hides what is behind it first, then what is seen through, then what is flat on the picture.
       const turns = [...new Set(s.things.flatMap((t) => t.meshes.map((m) => m.ways >> 14 & 255)))].sort((x, y) => x - y);
-      const passes = [[0, -1], ...turns.map((n) => [1, n]), [2, -1]];
+      const passes = [[0, -1, 0], ...turns.map((n) => [1, n, 0]), [2, -1, 0]].flatMap((p) => s.wide && p[0] < 2 ? [p, [p[0], p[1], 1]] : [p]);
       const stances = new Map<Thing, Float32Array>();
-      for (const [pass, turn] of passes) for (const t of s.things) {
+      for (const [pass, turn, line] of passes) for (const t of s.things) {
         if (t.flat !== (pass === 2) || t.shown[a] === NONE) continue;
         const from = t.shown[a] * t.size, to = (t.shown[b] === NONE ? t.shown[a] : t.shown[b]) * t.size;
         // The joints glide from a frame to the next; the colours and the pictures jump, as in the game.
@@ -193,12 +204,16 @@ export function theatre(canvas: HTMLCanvasElement) {
         stances.set(t, joints);
         t.meshes.forEach((m, k) => {
           const look = t.joints * JOINT + k * LOOK, picture = t.pictures[from + look + 10], own = (i: number) => t.states[from + look + i], clear = own(3);
-          const soft = !(m.ways >> 13 & 1) && (clear < 0.99 || s.pictures[picture].soft);
-          if (clear <= 0 || (turn >= 0 && turn !== (m.ways >> 14 & 255)) || (pass < 2 && soft !== (pass === 1))) return;
+          // The 3DS lays what is not whole in its turn, seen through or not: a fist then covers a cloud before it.
+          const soft = !(m.ways & WHOLE_LAID) && (s.wide || clear < 0.99 || s.pictures[picture].soft);
+          if (clear <= 0 || (line && (!(m.ways & LINED) || (soft && clear < ALL))) || (turn >= 0 && turn !== (m.ways >> 14 & 255)) || (pass < 2 && soft !== (pass === 1))) return;
           for (let i = 0; i < m.count; i++) {
             const c = i * CORNER, j = m.joints[i] * JOINT, [x, y, z] = [m.corners[c], m.corners[c + 1], m.corners[c + 2]];
             for (let n = 0; n < 3; n++) room[c + n] = x * joints[j + n] + y * joints[j + 3 + n] + z * joints[j + 6 + n] + joints[j + 9 + n];
-            for (let n = 3; n < CORNER; n++) room[c + n] = m.corners[c + n];
+            for (let n = 3; n < 9; n++) room[c + n] = m.corners[c + n];
+            if (!line) continue;
+            const [u, v, w] = [m.corners[c + 9], m.corners[c + 10], m.corners[c + 11]], turned = [0, 1, 2].map((n) => u * joints[j + n] + v * joints[j + 3 + n] + w * joints[j + 6 + n]) as Three;
+            room.set(unit(turned), c + 9);
           }
           gl.bufferData(gl.ARRAY_BUFFER, room.subarray(0, m.count * VERTEX_SIZE), gl.DYNAMIC_DRAW);
           gl.bindTexture(gl.TEXTURE_2D, texture(picture, m.ways));
@@ -209,14 +224,18 @@ export function theatre(canvas: HTMLCanvasElement) {
           gl.uniform4f(where.paint, own(0), own(1), own(2), clear);
           gl.uniform4f(where.put, own(4), own(5), -own(8), own(9));
           gl.uniform2f(where.turned, own(6), own(7));
+          gl.uniform1f(where.out_, line ? OUT : 0);
+          gl.uniform4f(where.ink, LINE[0], LINE[1], LINE[2], line);
+          if (line) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); }
           const draw = (through: boolean, least: number, most: number, number: number) => {
             if (through) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);
-            gl.depthMask(!through && pass < 2);
+            gl.depthMask(pass < 2 && (s.wide && soft ? !line && !!(m.ways & HIDES) : !through));
             if (number >= 0) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(number ? gl.NOTEQUAL : gl.ALWAYS, number, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); } else gl.disable(gl.STENCIL_TEST);
             gl.uniform2f(where.kept, least, most);
             gl.drawArrays(gl.TRIANGLES, 0, m.count);
           };
           const number = m.ways >> 6 & 127;
+          if (line) return draw(false, soft ? ALL : 0.5, 2, -1);
           if (!soft) return draw(false, 0.5, 2, -1);
           if (!number || pass === 2) return draw(true, 0.004, 2, -1);
           // As the console does: what is whole in a surface hides what is behind it, and what is seen through is laid

@@ -452,7 +452,8 @@ impl CtrActor {
                         if let Some(id) = register(name) { patterns.insert(name.to_string(), id); }
                     }
                 }
-                out.meshes.push(Mesh { paint: paint.clone(), corners: rig.corners[m].iter().map(|&(j, c)| (first + j, c)).collect() });
+                let paint = Material { lined: paint.lined && self.thing != Thing::Around && !flat, ..paint.clone() };
+                out.meshes.push(Mesh { paint, corners: rig.corners[m].iter().map(|&(j, c)| (first + j, c)).collect() });
                 paints.push((i, m, id, patterns));
             }
             first = next;
@@ -873,8 +874,9 @@ impl Scene {
     ///   states and meshes; the state shown at each frame (all ones: none); for each mesh how its texture
     ///   repeats (bits: across, down, turned over across, down) its sides drawn (front, back), then its
     ///   number on the console and one more (none: 0; 7 bits), whether it is laid whole, its turn among
-    ///   what is seen through (8 bits), how many corners, and the corners: the joint, the place, the place on the texture, the colour (one
-    ///   byte each, and whether it has one); for each state the joints (4 lines of 3), then for each mesh
+    ///   what is seen through (8 bits), whether it hides what comes after it, whether a dark line runs around it,
+    ///   how many corners, and the corners: the joint, the place, the place on the texture, the colour (one
+    ///   byte each, and whether it has one), and for a line its normal (a signed byte each); for each state the joints (4 lines of 3), then for each mesh
     ///   its colour (4), its texture's scale, turn and move (2 each) and its picture.
     pub fn bytes(&self) -> Vec<u8> {
         let mut out: Vec<u8> = vec![];
@@ -898,12 +900,16 @@ impl Scene {
             [o.flat as usize, o.joints, o.states.len(), o.meshes.len()].into_iter().for_each(|v| put(v as u32));
             o.shown.iter().for_each(|&s| put(s));
             for m in &o.meshes {
-                put(m.paint.repeat.into_iter().chain(m.paint.flip).chain(m.paint.sides).enumerate().fold(m.paint.number.map_or(0, |n| (1 + n as u32) << 6) | (m.paint.whole as u32) << 13 | (m.paint.turn as u32) << 14, |all, (i, on)| all | (on as u32) << i));
+                put(m.paint.repeat.into_iter().chain(m.paint.flip).chain(m.paint.sides).enumerate().fold(m.paint.number.map_or(0, |n| (1 + n as u32) << 6) | (m.paint.whole as u32) << 13 | (m.paint.turn as u32) << 14 | (m.paint.hides as u32) << 22 | (m.paint.lined as u32) << 23, |all, (i, on)| all | (on as u32) << i));
                 put(m.corners.len() as u32);
                 for (joint, c) in &m.corners {
                     put(*joint as u32);
                     c.at.into_iter().chain(c.uv).for_each(|v| put(v.to_bits()));
                     put(c.colour.map_or(0, |[r, g, b]| u32::from_le_bytes([r, g, b, 1])));
+                    if m.paint.lined {
+                        let [x, y, z] = nitro::unit(c.normal).map(|v| (v * 127.).round() as i8 as u8);
+                        put(u32::from_le_bytes([x, y, z, 0]));
+                    }
                 }
             }
             for (joints, looks) in &o.states {
