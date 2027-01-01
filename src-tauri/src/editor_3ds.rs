@@ -1199,7 +1199,11 @@ pub fn write_name_pictures<R: Read + Seek>(units: &Units, b123: &B123Index, romf
         let Some(font) = font.as_ref() else { continue };
         let path = kind.path(&lang, units.tree, n);
         let Some(picture) = read_b123_table(b123, romfs, &path) else { continue };
-        if let Some(drawn) = name_pictures::render(&picture, kind, font, &new, &old) {
+        let drawn = match kind {
+            name_pictures::Kind::Title => read_b123_table(b123, romfs, &kind.path(&lang, units.tree, name_pictures::NOBODY)),
+            _ => name_pictures::render(&picture, kind, font, &new, &old),
+        };
+        if let Some(drawn) = drawn {
             write_file(&dir.join("include").join(&path), &drawn)?;
             count += 1;
         }
@@ -1762,9 +1766,9 @@ mod tests {
             ..Default::default()
         };
         let jobs = name_picture_jobs(&u, &edits);
-        assert_eq!(jobs.iter().filter(|j| j.0 == "en").count(), 5, "a name typed back as the game's draws nothing");
+        assert_eq!(jobs.iter().filter(|j| j.0 == "en").count(), 2 + 6, "a name typed back as the game's draws nothing");
         assert_eq!(jobs.iter().find(|j| j.1 == Kind::Vs).map(|j| (j.2, j.4.as_str())), Some((2, "Kirkwood")), "team pictures go by the team's number");
-        // the French pictures are not in this cartridge: skipped
+        // the French pictures and three of the team's are not in this cartridge: skipped
         assert_eq!(write_name_pictures(&u, &index, &mut romfs, &dir, &edits).unwrap(), 5);
         for (k, n) in &paths {
             let drawn = std::fs::read(dir.join("include").join(k.path("en", "inazuma3_ogre", *n))).unwrap();
@@ -1794,6 +1798,40 @@ mod tests {
             stat_byte(rec[STAT_STAGES[1]])
         };
         assert_eq!([stage_of(1, 3), stage_of(2, 5), stage_of(2, 2), stage_of(3, 5), stage_of(9, 2)], [0, 3, 2, 5, 0]);
+    }
+
+    /// The editor's mod, to see a change in the real game: IE3_ROM=….3ds IE_OUT=folder
+    /// IE_EDIT='{"players":[{"id":1,"short":"Abc"}]}' cargo test --lib edits_ie3 -- --ignored --nocapture
+    /// A record takes what is not said from the game. Without IE_EDIT, IE_OUT is the file where the game's data goes.
+    #[test]
+    #[ignore]
+    fn edits_ie3() {
+        let get = |name| std::env::var(name).ok();
+        let (Some(rom), Some(out)) = (get("IE3_ROM"), get("IE_OUT")) else { return };
+        let mut romfs = RomFs3ds::open(std::path::Path::new(&rom)).unwrap();
+        let lang = get("IE_LANG").unwrap_or("fr".into());
+        let d = read(&mut romfs, Some(&lang), &Edits::default()).unwrap().unwrap();
+        let text_lang = d.text_lang.clone();
+        let data = serde_json::to_value(d).unwrap();
+        let Some(edit) = get("IE_EDIT") else { return std::fs::write(out, data.to_string()).unwrap() };
+        let mut edit: serde_json::Value = serde_json::from_str(&edit).unwrap();
+        for (kind, records) in edit.as_object_mut().unwrap() {
+            let all = data[if kind == "formations" { "formation_places" } else { kind.as_str() }].as_array().unwrap();
+            for record in records.as_array_mut().unwrap() {
+                let mut whole = all.iter().find(|r| r["id"] == record["id"]).unwrap_or_else(|| panic!("{kind} {}", record["id"])).clone();
+                whole.as_object_mut().unwrap().extend(record.as_object().unwrap().clone());
+                *record = whole;
+            }
+        }
+        fn sent<T: serde::de::DeserializeOwned>(edit: &serde_json::Value, kind: &str) -> Option<Vec<T>> {
+            edit.get(kind).map(|v| serde_json::from_value(v.clone()).unwrap())
+        }
+        let b123 = B123Index::open(&mut romfs).unwrap().unwrap();
+        let (u, dir) = (Units::read(&b123, &mut romfs).unwrap(), std::path::Path::new(&out));
+        let mut edits = u.edits_from_all(&Edits::default(), &lang, &text_lang, &sent(&edit, "players").unwrap_or_default(), sent(&edit, "techniques").as_deref(), sent(&edit, "teams").as_deref()).unwrap();
+        edits.play.take(crate::editor_3ds_tables::Sent { items: sent(&edit, "items"), shops: sent(&edit, "shops"), formations: sent(&edit, "formations"), matches: sent(&edit, "matches"), rules: sent(&edit, "rules") });
+        println!("{} changes", write_mod(&u, "AXGP", dir, &edits).unwrap());
+        write_name_pictures(&u, &b123, &mut romfs, dir, &read_edits(dir)).unwrap();
     }
 
     #[test]

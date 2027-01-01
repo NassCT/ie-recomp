@@ -3,14 +3,14 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import { useTranslation } from "react-i18next";
 import { Chip, ElementIcon, Face, FaceTile, PitchLines, useSize } from "../../components/game";
 import { Sk, Tag } from "../../components/ui";
-import { lineOf, putPlayer, swapPlaces, type EditedTeam } from "../../lib/editorBook";
+import { SHIRTS, lineOf, putPlayer, shirtsFor, swapPlaces, wearShirt, type EditedTeam } from "../../lib/editorBook";
 import { movePoints, spotsOfPlaces, STEP } from "../../lib/editorRules";
 import { showEditorPane } from "../../lib/editorTouch";
 import { isMobileLayout } from "../../lib/mobile";
 import { usePageKeys } from "../../lib/nav";
 import { separate } from "../../lib/wiki";
 import { useEditing } from "./context";
-import { Choice, EditorBack, EntryColumn, faceOf, Field, Num, PlayerColumn, Reset, unnamed, useChoosing } from "./parts";
+import { Choice, EditorBack, EntryColumn, faceOf, Field, PlayerColumn, Reset, unnamed, useChoosing } from "./parts";
 
 const CARD: [number, number] = [132, 46], SMALL: [number, number] = [112, 38], TOUCH: [number, number] = [112, 44], TOUCH_WIDE: [number, number] = [132, 44];
 /** Under this width (a phone held upright) four cards side by side fill the pitch: they show the name, not the face. */
@@ -41,7 +41,7 @@ export function TeamsTab() {
   const spots = form ? spotsOfPlaces(form.roles, form.places) : book.spots[(team.formation ?? 0) - 1] ?? [];
   const line = lineOf(team.places), items = list("items");
   // The substitutes and one free place: some teams of the game leave places empty before their last one.
-  const free = team.places.findIndex(([uid], i) => i > 10 && !uid);
+  const free = team.places.findIndex(([uid], i) => i > 10 && i < SHIRTS && !uid);
   const bench = team.places.map((_, i) => i).filter((i) => i > 10 && (team.places[i][0] || i === free));
   const who = (uid: number) => byUid.get(uid);
   const nameOf = (uid: number) => { const p = who(uid); return p ? p.short || p.name : `#${uid}`; };
@@ -51,6 +51,12 @@ export function TeamsTab() {
     // The captain who leaves the team gives the armband to who takes the place.
     if (left && left === x.captain && !here) x.captain = uid || x.places.find(([u]) => u)?.[0] || 0;
   });
+  /** The numbers a player can take, with who wears each. */
+  const shirts = (i: number) => {
+    const own = team.places[i][1], all = shirtsFor(team.places, i);
+    const named = all.map((n) => { const other = team.places.findIndex(([u, s], j) => u && j !== i && s === n); return [n, n === own || other < 0 ? String(n) : `${n}, ${nameOf(team.places[other][0])}`] as const; });
+    return all.includes(own) ? named : [[own, String(own)] as const, ...named];
+  };
   const formations = book.formations.map((name, i) => [i + 1, name] as const).filter(([id, name]) => id === team.formation || (/^[0-9-]+$/.test(name) && (book.game !== "ie3" || used.has(id))));
   const twice = (name: string) => formations.filter(([, n]) => n === name);
   const gear = (i: number, kind: "boots" | "gloves", label: string) => team.equipment && items.length > 0 && (
@@ -71,7 +77,7 @@ export function TeamsTab() {
         : <PlayerColumn on={who(team.places[place][0])?.id} onPick={(p) => { put(place, p.uid); choose(null); }}
           choosing={{ title: team.places[place][0] ? t("editor.replace", { name: nameOf(team.places[place][0]) }) : t("editor.addPlayer"), onClose: () => choose(null), more: team.places[place][0] > 0 && (
             <div className="ed-slot">
-              <Field label={t("editor.shirt")}><Num value={team.places[place][1]} max={book.most.shirt} label={t("editor.shirt")} changed={team.places[place][1] !== was.places[place][1]} onChange={(n) => set(`shirt${place}`, (x) => { x.places[place][1] = n; })} /></Field>
+              <Field label={t("editor.shirt")}><Choice label={t("editor.shirt")} value={team.places[place][1]} disabled={locked} onChange={(v) => { const { places, at } = wearShirt(team.places, place, Number(v)); set("", (x) => { x.places = places; }); choose(at); }} options={shirts(place)} /></Field>
               <Chip on={team.captain === team.places[place][0]} onClick={() => set("", (x) => { x.captain = x.places[place][0]; })}>{t("editor.captain")}</Chip>
               {who(team.places[place][0]) && <Chip icon="pen" title={t("editor.openPlayer")} onClick={() => go({ tab: "players", id: who(team.places[place][0])!.id })} />}
               {place > 10 && <Chip onClick={() => { put(place, 0); choose(null); }}>{t("editor.remove")}</Chip>}
