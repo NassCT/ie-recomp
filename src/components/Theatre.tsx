@@ -7,6 +7,7 @@ import { worldScene } from "../data/source";
 import { PlayIcon } from "../icons/Icon";
 import { motionReduced } from "../lib/accessibility";
 import { readScene, theatre, type Scene } from "../lib/scene";
+import { stillOf } from "../lib/stills";
 
 type SceneRead = { status: "loading" | "missing" | "error" } | { status: "ready"; scene: Scene };
 
@@ -39,14 +40,14 @@ export function Theatre({ version, move, ours, theirs }: { version: string; move
     if (!s) { canvas.remove(); setBroken(true); return; }
     try { s.show(scene); } catch { s.end(); canvas.remove(); setBroken(true); return; }
     let frame = 0, start = 0, now = 0, manual = false, failed = false;
-    // A third of the way in, a still picture already says what the technique is.
-    const still = scene.seconds / 3;
+    // At rest, the moment its picture in the list shows, or a third of the way in.
+    const still = () => stillOf(version, move.id)?.seconds ?? scene.seconds / 3;
     const draw = (seconds: number) => {
       if (failed) return false;
       try { s.draw(seconds); return true; }
       catch { failed = true; cancelAnimationFrame(frame); setBroken(true); return false; }
     };
-    const stop = () => { now = still; draw(now); setOn(false); };
+    const stop = () => { now = still(); draw(now); setOn(false); };
     const step = (time: number) => {
       start ||= time;
       now = (time - start) / 1000;
@@ -62,7 +63,7 @@ export function Theatre({ version, move, ours, theirs }: { version: string; move
     const lost = () => { failed = true; cancelAnimationFrame(frame); setBroken(true); };
     canvas.addEventListener("webglcontextlost", lost);
     return () => { cancelAnimationFrame(frame); watch.disconnect(); canvas.removeEventListener("webglcontextlost", lost); played.current = null; s.end(); canvas.remove(); };
-  }, [scene, broken]);
+  }, [scene, broken, version, move]);
   if (broken) return <p className="note" role="status">{t("wiki.no3d")}</p>;
   if (read.status !== "ready") return <p className="note" role="status">{t(read.status === "loading" ? "editor.loading" : read.status === "missing" ? "wiki.noTechnique3d" : "wiki.technique3dFailed")}</p>;
   return (

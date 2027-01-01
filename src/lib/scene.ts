@@ -169,8 +169,9 @@ export function theatre(canvas: HTMLCanvasElement) {
       scene = s;
       room = new Float32Array(Math.max(0, ...s.things.flatMap((t) => t.meshes.map((m) => m.count))) * VERTEX_SIZE);
     },
-    draw(seconds: number) {
-      const ratio = Math.min(2, window.devicePixelRatio || 1), w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
+    /** `size`: the picture's, in points, for a canvas that is not on the page. */
+    draw(seconds: number, size?: [number, number]) {
+      const ratio = Math.min(2, window.devicePixelRatio || 1), [w, h] = size ?? [Math.round(canvas.clientWidth * ratio), Math.round(canvas.clientHeight * ratio)];
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.viewport(0, 0, w, h); gl.depthMask(true); gl.clearColor(0.36, 0.45, 0.52, 1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
       if (!scene || !w || !h) return;
@@ -183,11 +184,13 @@ export function theatre(canvas: HTMLCanvasElement) {
       // What hides what is behind it first, then what is seen through, then what is flat on the picture.
       const turns = [...new Set(s.things.flatMap((t) => t.meshes.map((m) => m.ways >> 14 & 255)))].sort((x, y) => x - y);
       const passes = [[0, -1], ...turns.map((n) => [1, n]), [2, -1]];
+      const stances = new Map<Thing, Float32Array>();
       for (const [pass, turn] of passes) for (const t of s.things) {
         if (t.flat !== (pass === 2) || t.shown[a] === NONE) continue;
         const from = t.shown[a] * t.size, to = (t.shown[b] === NONE ? t.shown[a] : t.shown[b]) * t.size;
         // The joints glide from a frame to the next; the colours and the pictures jump, as in the game.
-        const joints = Float32Array.from({ length: t.joints * JOINT }, (_, i) => t.states[from + i] + (t.states[to + i] - t.states[from + i]) * far);
+        const joints = stances.get(t) ?? Float32Array.from({ length: t.joints * JOINT }, (_, i) => t.states[from + i] + (t.states[to + i] - t.states[from + i]) * far);
+        stances.set(t, joints);
         t.meshes.forEach((m, k) => {
           const look = t.joints * JOINT + k * LOOK, picture = t.pictures[from + look + 10], own = (i: number) => t.states[from + look + i], clear = own(3);
           const soft = !(m.ways >> 13 & 1) && (clear < 0.99 || s.pictures[picture].soft);

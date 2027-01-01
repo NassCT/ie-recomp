@@ -11,6 +11,7 @@ const MODELS: usize = 0;
 const TEXTURES: usize = 1;
 const MOVES: usize = 9;
 /// The 3DS uses RGB5A1 on the players, and RGBA4 on many techniques' effects.
+const RGBA8: u32 = 0;
 const RGB5A1: u32 = 2;
 const RGBA4: u32 = 4;
 const ETC1: u32 = 12;
@@ -26,7 +27,9 @@ const SHARES: u32 = 8;
 /// More than any player's file has.
 const MOST: usize = 4096;
 const MOST_TEXTURES: usize = 32;
-const LONGEST_NAME: usize = 64;
+/// How long a jump takes, in frames.
+const JUMP: f32 = 0.01;
+const LONGEST_NAME: usize = 128;
 
 fn float(d: &[u8], at: usize) -> Option<f32> {
     Some(f32::from_bits(u32_at(d, at)?)).filter(|v| v.is_finite())
@@ -114,7 +117,7 @@ pub fn textures(d: &[u8], skin: &[(u16, u16)]) -> Option<HashMap<String, Picture
         .map(|(name, o)| {
             let (height, width) = (number(d, o + 0x18)?, number(d, o + 0x1C)?);
             let format = u32_at(d, o + 0x34)?;
-            if !matches!(format, RGB5A1 | RGBA4 | ETC1 | ETC1A4) || width == 0 || height == 0 || width % 8 != 0 || height % 8 != 0 || width.max(height) > 1024 {
+            if !matches!(format, RGBA8 | RGB5A1 | RGBA4 | ETC1 | ETC1A4) || width == 0 || height == 0 || width % 8 != 0 || height % 8 != 0 || width.max(height) > 1024 {
                 return None;
             }
             let from = to(d, to(d, o + 0x38)? + 12)?;
@@ -124,14 +127,17 @@ pub fn textures(d: &[u8], skin: &[(u16, u16)]) -> Option<HashMap<String, Picture
                 let rgba = etc_texture(d.get(from..from.checked_add(size)?)?, width, height, format == ETC1A4)?;
                 return Some((name, Picture { width, height, rgba }));
             }
-            let points = d.get(from..from + pixels * 2)?;
+            let wide = if format == RGBA8 { 4 } else { 2 };
+            let points = d.get(from..from + pixels * wide)?;
             let mut rgba = vec![0; width * height * 4];
-            for (i, p) in points.chunks_exact(2).enumerate() {
+            for (i, p) in points.chunks_exact(wide).enumerate() {
                 // Squares of 8 points, and in them the bits of across and down in turn.
                 let part = |s: usize| (i >> s & 1) | (i >> (s + 2) & 1) << 1 | (i >> (s + 4) & 1) << 2;
                 let (x, y) = (i / 64 % (width / 8) * 8 + part(0), i / 64 / (width / 8) * 8 + part(1));
                 let v = u16::from_le_bytes([p[0], p[1]]);
-                let pixel = if format == RGBA4 {
+                let pixel = if format == RGBA8 {
+                    [p[3], p[2], p[1], p[0]]
+                } else if format == RGBA4 {
                     [12, 8, 4, 0].map(|shift| ((v >> shift & 15) as u8) * 17)
                 } else {
                     let colour = v >> 11 | (v >> 6 & 31) << 5 | (v >> 1 & 31) << 10; // as the DS has them
@@ -215,6 +221,8 @@ fn laid(scale: [f32; 2], angle: f32, by: [f32; 2]) -> super::nitro::Placed {
 /// Geometry and binding, parsed only once for a whole movement.
 pub(super) struct Rig {
     pub materials: Vec<Material>,
+    /// The materials in the order the model draws them, which shows where it is seen through.
+    pub order: Vec<usize>,
     pub paints: Vec<String>,
     pub corners: Vec<Vec<(u16, Corner)>>,
     pub names: Vec<String>,
@@ -250,7 +258,7 @@ impl Rig {
                 ..Default::default()
             }
         }).collect();
-        let mut out = Rig { corners: vec![vec![]; materials.len()], materials,
+        let mut out = Rig { order: vec![], corners: vec![vec![]; materials.len()], materials,
             paints: paint.into_iter().map(|(name, _)| name).collect(),
             names: vec![], bones: vec![], joints: vec![] };
         for (name, bone) in records(d, to(d, to(d, o + 0xE0)? + 0x1C)?)? {
@@ -265,6 +273,7 @@ impl Rig {
         for mesh in list(d, o + 0xB4)? {
             let (shape, paint) = (*shapes.get(number(d, mesh + 0x18)?)?, number(d, mesh + 0x1C)?);
             let into = out.corners.get_mut(paint)?;
+            if !out.order.contains(&paint) { out.order.push(paint); }
             out.materials[paint].turn = *d.get(mesh + 0x25)?;
             let buffer = *list(d, shape + 0x38)?.first()?;
             let (bytes, from, step) = (u32_at(d, buffer + 0x14)? as usize, to(d, buffer + 0x18)?, number(d, buffer + 0x24)?);
@@ -357,33 +366,39 @@ pub fn model(d: &[u8], pose: &HashMap<String, Matrix>) -> Option<Model> {
     Some(Model { materials: rig.materials, corners, nodes: rig.names, world: stance.world })
 }
 
-/// Where each node of a skeleton stands from the one above it, at a frame of a movement.
-pub fn pose(d: &[u8], frame: usize) -> Option<HashMap<String, Matrix>> {
+/// Where each node of a skeleton stands from the one above it, at a frame of a movement. A movement may say only
+/// how a node turns, where it is or how big: `rest`, its model, says the others.
+pub(super) fn pose(d: &[u8], frame: usize, rest: Option<&Rig>) -> Option<HashMap<String, Matrix>> {
     let moves = content(d, MOVES)?.first()?.1;
-    let kept = |node: usize, which: usize, wide: usize| -> Option<Vec<f32>> {
+    let kept = |node: usize, which: usize, wide: usize| -> Option<Option<Vec<f32>>> {
+        if u32_at(d, node + 12 + 4 * which)? == 0 { return Some(None); }
         let c = to(d, node + 12 + 4 * which)?;
         // One for the whole movement, or one a frame, each with a word after it.
         let (still, last) = (u32_at(d, c + 12)? != 0, float(d, c + 4)? as usize);
         let i = if still { 0 } else { frame.min(last) };
-        (0..wide).map(|k| float(d, c + 16 + 4 * ((wide + 1) * i + k))).collect()
+        (0..wide).map(|k| float(d, c + 16 + 4 * ((wide + 1) * i + k))).collect::<Option<_>>().map(Some)
     };
     records(d, to(d, moves + 0x1C)?)?
         .into_iter()
         .map(|(name, node)| {
             let (turn, place, scale) = (kept(node, 0, 4)?, kept(node, 1, 3)?, kept(node, 2, 3)?);
-            let [x, y, z, w] = [turn[0], turn[1], turn[2], turn[3]];
-            let axes = [
-                [1. - 2. * (y * y + z * z), 2. * (x * y + z * w), 2. * (x * z - y * w)],
-                [2. * (x * y - z * w), 1. - 2. * (x * x + z * z), 2. * (y * z + x * w)],
-                [2. * (x * z + y * w), 2. * (y * z - x * w), 1. - 2. * (x * x + y * y)],
-            ];
-            let row = |i: usize| axes[i].map(|v| v * scale[i]);
-            Some((name, [row(0), row(1), row(2), [place[0], place[1], place[2]]]))
+            let own = rest.and_then(|r| r.names.iter().position(|n| *n == name).map(|i| r.bones[i].local)).unwrap_or(STILL);
+            let size: [f32; 3] = std::array::from_fn(|i| own[i].iter().map(|v| v * v).sum::<f32>().sqrt());
+            let axes = match turn.as_deref() {
+                Some(&[x, y, z, w]) => [
+                    [1. - 2. * (y * y + z * z), 2. * (x * y + z * w), 2. * (x * z - y * w)],
+                    [2. * (x * y - z * w), 1. - 2. * (x * x + z * z), 2. * (y * z + x * w)],
+                    [2. * (x * z + y * w), 2. * (y * z - x * w), 1. - 2. * (x * x + y * y)],
+                ],
+                _ => std::array::from_fn(|i| own[i].map(|v| if size[i] > 0. { v / size[i] } else { 0. })),
+            };
+            let row = |i: usize| axes[i].map(|v| v * scale.as_ref().map_or(size[i], |s| s[i]));
+            Some((name, [row(0), row(1), row(2), place.map_or(own[3], |p| [p[0], p[1], p[2]])]))
         })
         .collect()
 }
 
-/// A scalar animation channel is constant or uses sampled float keys (linear or step, one segment).
+/// A scalar animation channel is constant or uses sampled float keys (linear or step).
 /// Unsupported or malformed
 /// formats return None rather than fabricating a movement.
 #[derive(Clone, Debug)]
@@ -397,18 +412,31 @@ impl CameraChannel {
     fn read(d: &[u8], at: usize, constant: bool) -> Option<Self> {
         if constant { return Some(Self::Constant(float(d, at)?)); }
         let group = to(d, at)?;
-        if u32_at(d, group + 0x0C)? != 4 || u32_at(d, group + 0x10)? != 1 { return None; }
-        let segment = to(d, group + 0x14)?;
-        let kind = u32_at(d, segment + 8)?;
-        if !matches!(kind, 0xC0 | 0xC4) { return None; }
-        let count = number(d, segment + 12)?;
-        if count == 0 { return None; }
-        let keys: Vec<(f32, f32)> = (0..count).map(|i| {
-            let at = segment + 0x14 + 8 * i;
-            Some((float(d, at)?, float(d, at + 4)?))
-        }).collect::<Option<_>>()?;
-        if keys.windows(2).any(|p| p[0].0 >= p[1].0) { return None; }
-        Some(if kind == 0xC0 { Self::Steps(keys) } else { Self::Keys(keys) })
+        let parts = (0..number(d, group + 0x10)?).map(|i| {
+            let part = to(d, group + 0x14 + 4 * i)?;
+            Some((part, float(d, part)?, u32_at(d, part + 8).filter(|kind| matches!(kind, 0xC0 | 0xC4))? == 0xC0))
+        }).collect::<Option<Vec<_>>>()?;
+        let (mut keys, steps) = (Vec::<(f32, f32)>::new(), parts.iter().all(|p| p.2));
+        // Each part counts from its own beginning.
+        for (part, begins, jumps) in parts {
+            for i in 0..number(d, part + 12)? {
+                let at = part + 0x14 + 8 * i;
+                let (frame, value) = (begins + float(d, at)?, float(d, at + 4)?);
+                if let Some(&(before, held)) = keys.last() {
+                    if before > frame { return None; }
+                    if before == frame {
+                        keys.pop();
+                    } else if jumps && !steps && before < frame - JUMP {
+                        // Among parts that glide, what jumps holds its value until just before.
+                        keys.push((frame - JUMP, held));
+                    }
+                }
+                keys.push((frame, value));
+                if keys.len() > 2 * MOST { return None; }
+            }
+        }
+        if keys.is_empty() { return None; }
+        Some(if steps { Self::Steps(keys) } else { Self::Keys(keys) })
     }
 
     fn at(&self, frame: f32) -> f32 {
@@ -473,6 +501,8 @@ impl MaterialTrack {
         let mut out = HashMap::<String, Self>::new();
         for d in files.iter().filter(|d| d.starts_with(b"BMA0") || d.starts_with(b"BTA0") || d.starts_with(b"BTP0")) {
             for (_, anim) in content(d, 10)? {
+                // A movement may move nothing: the effect is then as its model says.
+                if u32_at(d, anim + 0x18)? == 0 { continue; }
                 for (target, e) in records(d, to(d, anim + 0x1C)?)? {
                     let Some((name, field)) = target.strip_prefix("Materials[\"").and_then(|n| n.split_once("\"].")) else { continue; };
                     let track = out.entry(name.into()).or_default();
@@ -614,7 +644,7 @@ mod tests {
     #[test]
     fn rig_blends_bones_and_keeps_rigid_vertices() {
         let translated = |x: f32| { let mut m = STILL; m[3][0] = x; m };
-        let rig = Rig { materials: vec![], paints: vec![], corners: vec![],
+        let rig = Rig { materials: vec![], order: vec![], paints: vec![], corners: vec![],
             names: vec!["root".into(), "child".into()],
             bones: vec![Bone { parent: None, local: STILL, inverse: STILL },
                 Bone { parent: Some(0), local: translated(2.), inverse: translated(-2.) }],
@@ -634,6 +664,36 @@ mod tests {
         let track = MaterialTrack { constant: channels(&d, 0).unwrap(), ..Default::default() };
         let material = Material { colour: [0.2, 0.4, 0.6, 1.], ..Default::default() };
         assert_eq!(track.at(5., &material).0, [0.2, 0.4, 0.6, 0.5]);
+    }
+
+    #[test]
+    fn the_parts_of_a_channel_count_from_their_own_beginning() {
+        // It glides from 0 to 0 over frames 0 to 2, jumps to 1 at frame 3, then glides down from frame 4.
+        let parts: [(f32, u32, &[(f32, f32)]); 3] = [(0., 0xC4, &[(0., 0.), (2., 0.)]), (2., 0xC0, &[(0., 0.), (1., 1.)]), (4., 0xC4, &[(0., 1.), (2., 0.)])];
+        let mut d = vec![0; 0x200];
+        put(&mut d, 0, 4);
+        put(&mut d, 4 + 0x10, 3);
+        for (n, (begins, kind, keys)) in parts.into_iter().enumerate() {
+            let at = 0x40 + 0x40 * n;
+            put(&mut d, 4 + 0x14 + 4 * n, (at - (4 + 0x14 + 4 * n)) as u32);
+            put(&mut d, at, begins.to_bits());
+            put(&mut d, at + 8, kind);
+            put(&mut d, at + 12, keys.len() as u32);
+            for (i, &(frame, value)) in keys.iter().enumerate() {
+                put(&mut d, at + 0x14 + 8 * i, frame.to_bits());
+                put(&mut d, at + 0x18 + 8 * i, value.to_bits());
+            }
+        }
+        let channel = CameraChannel::read(&d, 0, false).unwrap();
+        assert_eq!([0., 2., 2.9, 3., 4., 5., 9.].map(|f| channel.at(f)), [0., 0., 0., 1., 1., 0.5, 0.]);
+    }
+
+    #[test]
+    fn a_texture_is_laid_from_the_bottom() {
+        let still = laid([1., 1.], 0., [0., 0.]);
+        assert_eq!((still.scale, still.turn, still.by), ([1., 1.], [0., 1.], [0., 0.]));
+        // Twice as big: its bottom stays at the bottom.
+        assert_eq!(laid([2., 2.], 0., [0.25, 0.]).by, [0.5, -1.]);
     }
 
     #[test]
@@ -661,7 +721,7 @@ mod tests {
         for at in 0x80..0x240 {
             let mut d = whole.clone();
             d[at] ^= 0xFF;
-            let _ = (textures(&d, &[]), model(&d, &HashMap::new()), pose(&d, 0));
+            let _ = (textures(&d, &[]), model(&d, &HashMap::new()), pose(&d, 0, None));
         }
     }
 }
