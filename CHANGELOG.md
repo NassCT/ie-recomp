@@ -25,6 +25,8 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ### Fixed
 - **A mod received from a friend took the place of the player's own changes** (roadmap 4.3.b, the three games): every editor mod was called « Editor », so installing one set the other aside. It is now added beside, and an exported mod takes the name given to its .zip.
 - **An Inazuma Eleven 3 editor mod can be shared** (roadmap 4.3.b, 7.6): « Export » refused it, because it holds whole tables of the game. The .zip now holds only the changes, and the launcher that installs it makes the tables from its player's own cartridge.
+- **The editor's mod spoke English on the Mods page** (roadmap 4.3.b): « 1 players, 0 techniques… ». It now says how many changes it holds, in the launcher's language.
+- **Saving a change while a cartridge is being prepared** (roadmap 5.1): the message only said that the preparation was already running. It now says to wait for its end.
 - **Every change undone in the editor, its mod stayed in the list, empty** (roadmap 4.3.b): it goes away.
 - **« No save » after a hard stop while a safety copy was being put back** (roadmap 5.1): the save had been set aside and came back only at the next launch of the game. It now comes back when the list of saves opens.
 - **Mod editor and Randomizer, Lightning Bolt and Bomb Blast: changes to techniques (TP, power, element, name), match rules, the places of a formation and transfer prices had no effect** (roadmap 4.3.b, 7.6): these cartridges hold those tables twice and the game reads the other copy. Seen in the game on Lightning Bolt. Save an older mod again in the editor to put its changes at the right place.

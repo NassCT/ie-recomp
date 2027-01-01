@@ -369,6 +369,7 @@
     }
   },
   "mods": {
+    "editorChanges_other": "ランチャーのエディターで変更: {{count}}件",
     "title": "MOD",
     "listed": "インストール済み",
     "folder": "フォルダーを開く",

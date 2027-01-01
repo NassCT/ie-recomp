@@ -1517,7 +1517,7 @@ pub fn write_mod_as(game: &Tables, dir: &Path, mut edits: Edits, rows: bool) -> 
     let count = edits.players.len() + edits.techniques.len() + edits.teams.len() + edits.matches.len() + edits.items.len() + edits.shops.len() + edits.rules.len() + edits.formations.len();
     // IE2 French versions share their tables; each IE1 language cartridge has its own mod.
     let games = game.mod_games();
-    write(&dir.join("mod.ini"), format!("[mod]\nname = Editor\nversion = 1\nauthor = \ngame = {games}\ndescription = {count} players, special techniques, teams, formations, matches, match rules, items and shops changed in the launcher's editor.\n").as_bytes())?;
+    write(&dir.join("mod.ini"), format!("[mod]\nname = Editor\nversion = 1\nauthor = \ngame = {games}\ndescription = Made in the launcher's editor. Changes: {count}.\n").as_bytes())?;
     let json_path = dir.join("editor.json");
     let json = serde_json::to_vec_pretty(&edits).map_err(|e| String::from(fail("fs.writeFailed").with("path", json_path.display()).detail(e)))?;
     write(&json_path, &json)?;
