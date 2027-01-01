@@ -86,6 +86,11 @@
 
 .wk-grid { min-height: 0; display: flex; padding: 12px 8px 0; }
 .wk-grid .wk-rows { margin: 0; padding: 0 8px; }
+/* Full names, on two lines when they need it. */
+.wk-side .tiles { grid-auto-rows: 110px; }
+.wk-side .tiles .tile .face, .wk-grid-rows .tile .face { bottom: 33px; }
+.wk-side .tiles .tile b, .wk-grid-rows .tile b { display: grid; align-content: center; height: 34px; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }
+.wk-side .tile .tile-favorite, .wk-grid-rows .tile .tile-favorite { bottom: 38px; }
 .wk-grid-rows { display: flex; flex-direction: column; gap: 8px; }
 .wk-grid-row { display: grid; gap: 8px; height: 108px; flex: none; }
 
@@ -179,7 +184,8 @@
 .key-nav .figures-stage:focus { box-shadow: 0 0 0 2px var(--yellow); }
 .figures-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* The scene of a technique, in the shape of the console's screen. */
-.theatre { position: relative; aspect-ratio: 4 / 3; max-height: 420px; border-radius: var(--r-1); overflow: hidden; flex: none; }
+/* Always the shape of the console's screen: wider, it shows what the game keeps out of sight. */
+.theatre { position: relative; aspect-ratio: 4 / 3; width: min(100%, 84cqh); align-self: center; border-radius: var(--r-1); overflow: hidden; flex: none; }
 .theatre canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .theatre button { position: absolute; inset: 0; width: 100%; display: grid; place-items: center; background: none; border: 0; cursor: pointer; color: var(--ink); }
 .theatre button .ic { width: 56px; height: 56px; opacity: .9; }

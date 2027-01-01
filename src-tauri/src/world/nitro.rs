@@ -132,6 +132,12 @@ pub struct Material {
     pub colour: [f32; 4],
     /// Which sides of its triangles are drawn: the front, the back.
     pub sides: [bool; 2],
+    /// Its number on the console, where two surfaces of one number seen through are not laid over each other.
+    pub number: Option<u8>,
+    /// Laid whole over what is behind it, whatever its texture says (a setting of the 3DS).
+    pub whole: bool,
+    /// Its turn among the surfaces seen through, whichever model they are of (3DS): the lowest goes first.
+    pub turn: u8,
     /// How the texture is placed: its scale, its turn (sine, cosine), its move.
     pub placed: Placed,
 }
@@ -171,6 +177,8 @@ pub struct Rig<'a> {
     d: &'a [u8],
     pub materials: Vec<Material>,
     pub corners: Vec<Vec<(u16, Corner)>>,
+    /// The materials in the order the model draws them, which shows where it is seen through.
+    pub order: Vec<usize>,
     pub names: Vec<String>,
     /// The names of the materials.
     pub paints: Vec<String>,
@@ -307,7 +315,7 @@ impl<'a> Rig<'a> {
                     p += 2 * wide;
                 }
             }
-            materials.push(Material { repeat: [on(16), on(17)], flip: [on(18), on(19)], size: [u16_at(d, m + 32)?.max(1) as f32, u16_at(d, m + 34)?.max(1) as f32], colour: [r, g, b, (look >> 16 & 31) as f32 / 31.], sides: [look >> 7 & 1 == 1, look >> 6 & 1 == 1], placed, ..Default::default() });
+            materials.push(Material { repeat: [on(16), on(17)], flip: [on(18), on(19)], size: [u16_at(d, m + 32)?.max(1) as f32, u16_at(d, m + 34)?.max(1) as f32], colour: [r, g, b, (look >> 16 & 31) as f32 / 31.], sides: [look >> 7 & 1 == 1, look >> 6 & 1 == 1], number: Some((look >> 24 & 63) as u8), placed, ..Default::default() });
         }
         for palette in [false, true] {
             for (name, r) in records(d, paints + u16_at(d, paints + if palette { 2 } else { 0 })? as usize)? {
@@ -327,13 +335,16 @@ impl<'a> Rig<'a> {
             })
             .collect::<Option<_>>()?;
 
-        let mut out = Rig { d, corners: vec![vec![]; materials.len()], materials, names: nodes.iter().map(|n| n.0.clone()).collect(), paints: painted, faces_eye: false, joints: vec![], nodes: nodes.into_iter().map(|n| n.1).collect(), script, envelopes, grow: fixed(d, at + 0x1C)? };
+        let mut out = Rig { d, order: vec![], corners: vec![vec![]; materials.len()], materials, names: nodes.iter().map(|n| n.0.clone()).collect(), paints: painted, faces_eye: false, joints: vec![], nodes: nodes.into_iter().map(|n| n.1).collect(), script, envelopes, grow: fixed(d, at + 0x1C)? };
         let (mut drawn, mut joints, mut corners) = (vec![], vec![], std::mem::take(&mut out.corners));
         out.follow(&|_| None, None, |shape, paint, _, _, _| {
             drawn.push((shape, paint));
             Some(())
         })?;
         for (n, (shape, paint)) in drawn.into_iter().enumerate() {
+            if !out.order.contains(&paint) {
+                out.order.push(paint);
+            }
             let size = out.materials.get(paint)?.size;
             draw(shapes.get(shape)?, size, &mut corners[paint], |slot| {
                 let at = joints.iter().position(|j| *j == (n, slot)).unwrap_or_else(|| {

@@ -3,7 +3,7 @@
 
 interface Mesh { ways: number; count: number; /** joint, place, place on the texture, colour and whether it has one */ corners: Float32Array; joints: Uint16Array }
 interface Thing { flat: boolean; joints: number; meshes: Mesh[]; shown: Uint32Array; /** a state: its joints, then its meshes' looks */ states: Float32Array; pictures: Uint32Array; size: number }
-interface Picture { width: number; height: number; rgba: Uint8Array; soft: boolean }
+interface Picture { width: number; height: number; rgba: Uint8Array; soft: boolean; /** without a hole */ solid: boolean }
 export interface Scene { parts: { from: number; frames: number; lasts: number }[]; camera: Float32Array; pictures: Picture[]; things: Thing[]; seconds: number }
 
 const NONE = 0xffffffff, JOINT = 12, LOOK = 11, CORNER = 9, VERTEX_SIZE = 9;
@@ -37,7 +37,7 @@ export function readScene(buffer: ArrayBuffer): Scene {
     const width = next(), height = next();
     if (!width || !height) bad();
     const pixels = width * height, start = take(pixels), rgba = new Uint8Array(buffer, start * 4, pixels * 4);
-    return { width, height, rgba, soft: rgba.some((v, i) => i % 4 === 3 && v > 0 && v < 255) };
+    return { width, height, rgba, soft: rgba.some((v, i) => i % 4 === 3 && v > 0 && v < 255), solid: rgba.every((v, i) => i % 4 !== 3 || v === 255) };
   });
   const bytes = new Uint8Array(buffer);
   const things = Array.from({ length: count(4) }, () => {
@@ -102,6 +102,8 @@ const dot = (a: Three, b: Three) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /** How much the camera sees, up and down: half of it, as a slope. */
 const OPEN = 0.36;
+/** From here on a point is whole, nothing is seen through it. */
+const WHOLE = 0.98;
 const NEAR = 1, FAR = 6000;
 /** The console's screen, in its own points. */
 const SCREEN = [256, 192];
@@ -114,12 +116,12 @@ void main() {
   place = vec2(p.x * turned.y - p.y * turned.x, p.x * turned.x + p.y * turned.y) + put.zw;
   colour = vec4(mix(paint.rgb, tint.rgb, tint.a), paint.a);
 }`;
-const FRAGMENT = `precision mediump float; uniform sampler2D cloth; uniform float least; varying vec2 place; varying vec4 colour;
-void main() { vec4 c = texture2D(cloth, place) * colour; if (c.a <= least) discard; gl_FragColor = c; }`;
+const FRAGMENT = `precision mediump float; uniform sampler2D cloth; uniform vec2 kept; varying vec2 place; varying vec4 colour;
+void main() { vec4 c = texture2D(cloth, place) * colour; if (c.a <= kept.x || c.a > kept.y) discard; gl_FragColor = c; }`;
 
 /** Draws scenes on a canvas; null where WebGL is missing. */
 export function theatre(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext("webgl", { alpha: false, antialias: true, powerPreference: "low-power" });
+  const gl = canvas.getContext("webgl", { alpha: false, antialias: true, stencil: true, powerPreference: "low-power" });
   const program = gl?.createProgram();
   if (!gl || !program) return null;
   for (const [kind, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
@@ -129,20 +131,25 @@ export function theatre(canvas: HTMLCanvasElement) {
   }
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  const where = Object.fromEntries(["view", "paint", "put", "turned", "least"].map((n) => [n, gl.getUniformLocation(program, n)]));
+  const where = Object.fromEntries(["view", "paint", "put", "turned", "kept"].map((n) => [n, gl.getUniformLocation(program, n)]));
   const inputs = ([["at", 3, 0], ["uv", 2, 12], ["tint", 4, 20]] as const).map(([name, n, from]) => [gl.getAttribLocation(program, name), n, from]);
   let scene: Scene | null = null, textures: WebGLTexture[][] = [], room = new Float32Array(0);
   const buffer = gl.createBuffer();
+  const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
   const drop = () => { textures.flat().forEach((t) => gl.deleteTexture(t)); textures = []; scene = null; };
   // A picture repeats in the way of the mesh that shows it: one texture for each way.
   const texture = (n: number, ways: number) => {
     const key = ways & 15, known = (textures[n] ??= [])[key];
     if (known) return known;
-    const { width, height, rgba } = scene!.pictures[n], made = gl.createTexture()!;
+    const { width, height, rgba, solid } = scene!.pictures[n], made = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, made);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
     for (const [i, side] of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].entries()) gl.texParameteri(gl.TEXTURE_2D, side, !(key >> i & 1) ? gl.CLAMP_TO_EDGE : key >> (i + 2) & 1 ? gl.MIRRORED_REPEAT : gl.REPEAT);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    // Far stands and grass would sparkle: a smaller copy stands for what is seen small. Not for what has holes
+    // (the net of a goal), which would fill up.
+    const small = solid && !(width & (width - 1)) && !(height & (height - 1));
+    if (small) { gl.generateMipmap(gl.TEXTURE_2D); if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 4); }
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, small ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     return (textures[n][key] = made);
   };
   const view = (a: number, b: number, far: number, wide: number) => {
@@ -165,7 +172,7 @@ export function theatre(canvas: HTMLCanvasElement) {
     draw(seconds: number) {
       const ratio = Math.min(2, window.devicePixelRatio || 1), w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-      gl.viewport(0, 0, w, h); gl.depthMask(true); gl.clearColor(0.36, 0.45, 0.52, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.viewport(0, 0, w, h); gl.depthMask(true); gl.clearColor(0.36, 0.45, 0.52, 1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
       if (!scene || !w || !h) return;
       const [a, b, far] = frameAt(scene, seconds), wide = w / h;
       gl.useProgram(program); gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -174,15 +181,17 @@ export function theatre(canvas: HTMLCanvasElement) {
       const world = view(a, b, far, wide), screen = new Float32Array([16 / SCREEN[0], 0, 0, 0, 0, 16 / SCREEN[1], 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
       const s = scene;
       // What hides what is behind it first, then what is seen through, then what is flat on the picture.
-      for (const pass of [0, 1, 2]) for (const t of s.things) {
+      const turns = [...new Set(s.things.flatMap((t) => t.meshes.map((m) => m.ways >> 14 & 255)))].sort((x, y) => x - y);
+      const passes = [[0, -1], ...turns.map((n) => [1, n]), [2, -1]];
+      for (const [pass, turn] of passes) for (const t of s.things) {
         if (t.flat !== (pass === 2) || t.shown[a] === NONE) continue;
         const from = t.shown[a] * t.size, to = (t.shown[b] === NONE ? t.shown[a] : t.shown[b]) * t.size;
         // The joints glide from a frame to the next; the colours and the pictures jump, as in the game.
         const joints = Float32Array.from({ length: t.joints * JOINT }, (_, i) => t.states[from + i] + (t.states[to + i] - t.states[from + i]) * far);
         t.meshes.forEach((m, k) => {
           const look = t.joints * JOINT + k * LOOK, picture = t.pictures[from + look + 10], own = (i: number) => t.states[from + look + i], clear = own(3);
-          const soft = clear < 0.99 || s.pictures[picture].soft;
-          if (clear <= 0 || (pass < 2 && soft !== (pass === 1))) return;
+          const soft = !(m.ways >> 13 & 1) && (clear < 0.99 || s.pictures[picture].soft);
+          if (clear <= 0 || (turn >= 0 && turn !== (m.ways >> 14 & 255)) || (pass < 2 && soft !== (pass === 1))) return;
           for (let i = 0; i < m.count; i++) {
             const c = i * CORNER, j = m.joints[i] * JOINT, [x, y, z] = [m.corners[c], m.corners[c + 1], m.corners[c + 2]];
             for (let n = 0; n < 3; n++) room[c + n] = x * joints[j + n] + y * joints[j + 3 + n] + z * joints[j + 6 + n] + joints[j + 9 + n];
@@ -190,8 +199,6 @@ export function theatre(canvas: HTMLCanvasElement) {
           }
           gl.bufferData(gl.ARRAY_BUFFER, room.subarray(0, m.count * VERTEX_SIZE), gl.DYNAMIC_DRAW);
           gl.bindTexture(gl.TEXTURE_2D, texture(picture, m.ways));
-          if (soft || pass === 2) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);
-          gl.depthMask(!soft && pass < 2);
           if (pass === 2) gl.disable(gl.DEPTH_TEST);
           const front = m.ways >> 4 & 1, behind = m.ways >> 5 & 1;
           if (front && behind) gl.disable(gl.CULL_FACE); else { gl.enable(gl.CULL_FACE); gl.cullFace(front ? gl.BACK : gl.FRONT); }
@@ -199,8 +206,20 @@ export function theatre(canvas: HTMLCanvasElement) {
           gl.uniform4f(where.paint, own(0), own(1), own(2), clear);
           gl.uniform4f(where.put, own(4), own(5), -own(8), own(9));
           gl.uniform2f(where.turned, own(6), own(7));
-          gl.uniform1f(where.least, soft ? 0.004 : 0.5);
-          gl.drawArrays(gl.TRIANGLES, 0, m.count);
+          const draw = (through: boolean, least: number, most: number, number: number) => {
+            if (through) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);
+            gl.depthMask(!through && pass < 2);
+            if (number >= 0) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(number ? gl.NOTEQUAL : gl.ALWAYS, number, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); } else gl.disable(gl.STENCIL_TEST);
+            gl.uniform2f(where.kept, least, most);
+            gl.drawArrays(gl.TRIANGLES, 0, m.count);
+          };
+          const number = m.ways >> 6 & 127;
+          if (!soft) return draw(false, 0.5, 2, -1);
+          if (!number || pass === 2) return draw(true, 0.004, 2, -1);
+          // As the console does: what is whole in a surface hides what is behind it, and what is seen through is laid
+          // once only over a point for each number (the rays of "Arrêt tout-puissant", yellow among the red ones).
+          if (clear > 0.99) draw(false, WHOLE, 2, 0);
+          draw(true, 0.004, clear > 0.99 ? WHOLE : 2, number);
         });
       }
     },

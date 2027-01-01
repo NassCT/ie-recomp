@@ -17,7 +17,7 @@ import { EditLink, Group, Line, PlaceMap } from "./parts";
 import { PlayerComparison } from "./PlayerComparison";
 import { useKept, useWiki } from "./context";
 
-const TILE = [96, 108], GAP = 8;
+const TILE = [96, 122], GAP = 8;
 const orders: PlayerOrder[] = ["game", "name", "level", "cost", "strength"];
 const everyone: PlayerFilter = { query: "", position: "", element: "", region: "", recruit: false, order: "game", edition: "", favoriteOnly: false, plan: "all" };
 

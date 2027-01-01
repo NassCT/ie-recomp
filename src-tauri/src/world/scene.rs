@@ -22,10 +22,13 @@ use std::collections::HashMap;
 use std::io::{Read, Seek};
 
 const ROW: usize = 28;
-/// The field of the player's own school (`mv01g01`: 1 600 + 3 600 * 1 + 1), and in IE2, once built again.
-const SCHOOL: [u32; 2] = [5201, 8801];
+/// The field of the scenes, in IE1 then IE2 (`mv03g01`: 1 600 + 3 600 * 3 + 1, and `mv20g01`): dark stands and a dull sky over
+/// a green pitch. The lights and the white of the effects were lost over the blue sky of the player's own school.
+const STADIUM: [u32; 2] = [12_401, 73_601];
 /// The fields are made five times smaller than the players of the scenes: the goal is then where the game shows it.
 const AROUND: f32 = 5.;
+/// From here on a field put elsewhere is no longer seen: the scripts move it by 100 at most, or by 500 and more.
+const AWAY: f32 = 500.;
 /// The frames of a movement in a second, at the speed 1; the scripts count in 60ths.
 const RATE: f32 = 15.;
 const TICKS: f32 = 60.;
@@ -91,7 +94,7 @@ enum Thing {
 #[derive(Clone, Debug, PartialEq)]
 enum Act {
     Move(Thing, String, bool),
-    /// An effect put away.
+    /// An effect or a player's double put away.
     Gone(Thing),
     /// The field put elsewhere, for the scenes with a background of their own.
     Away([f32; 3]),
@@ -167,6 +170,7 @@ fn script(d: &[u8], scene: u32, header: Header) -> Option<Script> {
                     0x3026 => word(3).map(|w| Act::Move(Thing::Player(n(0), n(1)), w, false)),
                     0x302E if n(0) == 0 => word(2).map(|w| Act::Move(Thing::Ball, w, false)),
                     0x3038 => word(2).map(|w| Act::Move(Thing::Effect(n(0)), w, n(2) == 1)),
+                    0x3020 => Some(Act::Gone(Thing::Player(n(0), n(1)))),
                     0x3032 => Some(Act::Gone(Thing::Effect(n(0)))),
                     0x3071 => Some(Act::Away([r.number(0)?, r.number(1)?, r.number(2)?])),
                     _ => None,
@@ -301,7 +305,8 @@ fn track(parts: &[(&Part, usize, f32)], thing: Thing, clips: &HashMap<String, Cl
                 }
                 None => None,
             };
-            out.push(frame.map(|f| (f, by)));
+            // A field put far away is out of sight, its sky with it.
+            out.push(frame.filter(|_| by.iter().all(|v| v.abs() < AWAY)).map(|f| (f, by)));
             if k + 1 < *frames {
                 since += lasts;
             }
@@ -321,7 +326,7 @@ impl Actor {
         let (mut paints, mut first) = (vec![], 0u16);
         for (i, rig) in rigs.iter().enumerate() {
             let next = first.checked_add(rig.joints() as u16)?;
-            for (m, paint) in rig.materials.iter().enumerate().filter(|&(m, _)| !rig.corners[m].is_empty()) {
+            for (m, paint) in rig.order.iter().map(|&m| (m, &rig.materials[m])).filter(|&(m, _)| !rig.corners[m].is_empty()) {
                 let cloth = self.pieces[i].cloth.as_ref().unwrap_or(&self.pieces[i].model);
                 if pictures.get(number, i, cloth, &paint.texture, &paint.palette).is_some() {
                     out.meshes.push(Mesh { paint: paint.clone(), corners: rig.corners[m].iter().map(|&(j, c)| (first + j, c)).collect() });
@@ -373,6 +378,11 @@ impl Actor {
             let looks = out.meshes.iter().zip(&paints).map(|(mesh, &(i, m))| {
                 let (name, cloth) = (&rigs[i].paints[m], self.pieces[i].cloth.as_ref().unwrap_or(&self.pieces[i].model));
                 let mut look = Look { colour: mesh.paint.colour, placed: mesh.paint.placed, picture: 0 };
+                // The game shows an effect whole until its movement of colours clears it: the moving background of
+                // "Passe en duo" has no such movement, and its material says "clear".
+                if matches!(self.thing, Thing::Effect(_)) && look.colour[3] == 0. {
+                    look.colour[3] = 1.;
+                }
                 let mut shown = (&mesh.paint.texture, &mesh.paint.palette);
                 for (_, c) in changes.iter().flatten().filter(|(n, _)| n == name) {
                     look.colour = c.colour.unwrap_or(look.colour);
@@ -647,7 +657,7 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
         actors.push(Actor { thing: Thing::Effect(slot), pieces: vec![Piece { model, cloth: None, held: false }], pack, clips });
     }
 
-    if let Some(pieces) = around(SCHOOL[usize::from(effects != "effect3d/eff")], &mut read) {
+    if let Some(pieces) = around(STADIUM[usize::from(effects != "effect3d/eff")], &mut read) {
         actors.push(Actor { thing: Thing::Around, pieces, pack: vec![], clips: HashMap::new() });
     }
 
@@ -861,8 +871,9 @@ impl Scene {
     /// - the pictures: how many, then for each its width, its height, its points (4 bytes);
     /// - the objects: how many, then for each: whether it is flat over the picture, how many joints,
     ///   states and meshes; the state shown at each frame (all ones: none); for each mesh how its texture
-    ///   repeats (bits: across, down, turned over across, down) and its sides drawn (front, back), how
-    ///   many corners, and the corners: the joint, the place, the place on the texture, the colour (one
+    ///   repeats (bits: across, down, turned over across, down) its sides drawn (front, back), then its
+    ///   number on the console and one more (none: 0; 7 bits), whether it is laid whole, its turn among
+    ///   what is seen through (8 bits), how many corners, and the corners: the joint, the place, the place on the texture, the colour (one
     ///   byte each, and whether it has one); for each state the joints (4 lines of 3), then for each mesh
     ///   its colour (4), its texture's scale, turn and move (2 each) and its picture.
     pub fn bytes(&self) -> Vec<u8> {
@@ -887,7 +898,7 @@ impl Scene {
             [o.flat as usize, o.joints, o.states.len(), o.meshes.len()].into_iter().for_each(|v| put(v as u32));
             o.shown.iter().for_each(|&s| put(s));
             for m in &o.meshes {
-                put(m.paint.repeat.into_iter().chain(m.paint.flip).chain(m.paint.sides).enumerate().fold(0, |all, (i, on)| all | (on as u32) << i));
+                put(m.paint.repeat.into_iter().chain(m.paint.flip).chain(m.paint.sides).enumerate().fold(m.paint.number.map_or(0, |n| (1 + n as u32) << 6) | (m.paint.whole as u32) << 13 | (m.paint.turn as u32) << 14, |all, (i, on)| all | (on as u32) << i));
                 put(m.corners.len() as u32);
                 for (joint, c) in &m.corners {
                     put(*joint as u32);
@@ -968,6 +979,15 @@ mod tests {
         assert_eq!(out.asset_scene, 300);
         assert_eq!(out.effects, [(1, 30_003)]);
         assert_eq!(out.parts[0].camera, "second_clip");
+    }
+
+    #[test]
+    fn a_double_of_the_player_is_put_away_when_the_script_says_so() {
+        use super::super::tests::{record, script as synthetic_script};
+        let text = [5u16.to_le_bytes().to_vec(), vec![1, 9], b"clip\0".to_vec()].concat();
+        let all = synthetic_script(&[record(1, 0x6013, &[]), record(2, 0x6014, &[(1, 7)]), record(3, 0x3020, &[(1, 1), (1, 2)]), record(5, 0x3048, &[(3, 0)])], &[text]);
+        let out = script(&all, 100, Header::Short).unwrap();
+        assert!(matches!(out.parts[0].acts[..], [(at, Act::Gone(Thing::Player(1, 2)))] if at == 7.));
     }
 
     #[test]
@@ -1081,6 +1101,10 @@ mod tests {
             if let Ok(out) = std::env::var("IE_TEST_OUT") {
                 std::fs::write(out, s.bytes()).unwrap();
             }
+            if let Ok(d) = std::env::var("IE_TEST_DIR") {
+                std::fs::write(Path::new(&d).join(format!("{}.scene", t.id)), s.bytes()).unwrap();
+            }
+            println!("SCENE {} {}", t.id, t.name);
             made += 1;
         }
         println!("{made} animated scenes");
@@ -1111,6 +1135,9 @@ mod tests {
                 continue;
             };
             let b = s.bytes();
+            if let Some(d) = var("IE_TEST_DIR") {
+                std::fs::write(Path::new(&d).join(format!("{}.scene", t.id)), &b).unwrap();
+            }
             if let (Some(_), Some(out)) = (only, var("IE_TEST_OUT")) {
                 println!("{}: {:.1} s, {} parts, {} objects, {} pictures", t.name, s.seconds(), s.parts.len(), s.objects.len(), s.pictures.len());
                 for o in &s.objects {
