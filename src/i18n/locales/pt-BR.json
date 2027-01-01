@@ -554,6 +554,7 @@
       },
       "dpad": "Direcional",
       "help": {
+        "menu": "No controle, View + Menu pressionados juntos também o abrem (Share + Options, − e +).",
         "fast_forward": "Roda o jogo várias vezes mais rápido enquanto pressionado (a velocidade fica no menu de pausa, Geral).",
         "fast_forward_toggle": "Liga ou desliga o avanço rápido.",
         "turbo": "Pressiona A repetidamente enquanto segurado, para passar os diálogos depressa.",
@@ -808,6 +809,27 @@
     "copied": "Log copiado",
     "saved": "Log salvo",
     "attached": "Log anexado ao relato"
+  },
+  "damagedCopy": {
+    "title": "Sua cópia é diferente do cartucho",
+    "modified": "Uma parte não bate com o que o cartucho diz de si mesmo. Com uma tradução ou uma versão modificada, isso é normal: não há nada a fazer.",
+    "again": "Caso contrário, a cópia deu errado e o jogo pode parar mais adiante. Copie seu cartucho de novo e adicione o novo arquivo aqui. Seus saves continuam."
+  },
+  "padKeys": {
+    "title": "Teclado na tela",
+    "capitals": "Maiúsculas",
+    "space": "Espaço",
+    "erase": "Apagar",
+    "clear": "Apagar tudo"
+  },
+  "padFiles": {
+    "up": "Pasta acima",
+    "none": "Nenhum arquivo {{kinds}} aqui.",
+    "folder": "Escolher uma pasta",
+    "here": "Esta pasta",
+    "saveTitle": "Guardar o arquivo",
+    "saveText": "Ele vai para {{path}}",
+    "save": "Guardar"
   },
   "failedStart": {
     "title": "O jogo fechou logo depois de iniciar",
@@ -1271,7 +1293,7 @@
       "otherVersion": "Este cartucho é {{given}}, não {{wanted}}. Forneça seu cartucho de {{wanted}} ou escolha {{given}} no menu de jogos no topo.",
       "notSupported": "Este é {{title}} ({{region}}, {{language}}, {{code}}): o launcher o reconhece, mas este cartucho ainda não é suportado",
       "modified": "Este cartucho é uma versão modificada ({{variant}}) que ainda não é suportada",
-      "unknown": "Este dump de cartucho não foi reconhecido (pode ter sido modificado ou mal copiado). SHA-1: {{sha1}}, esperado: {{expected}}",
+      "unknown": "Esta não é a cópia esperada. O launcher precisa de uma cópia sem alterações: uma traduzida ou modificada não funciona. Se você a fez do seu cartucho, provavelmente algo deu errado: copie de novo. SHA-1: {{sha1}}, esperado: {{expected}}",
       "badSha1": "SHA-1 inválido",
       "copyDiskFull": "Não foi possível copiar o cartucho (o disco está cheio?): {{detail}}",
       "copyFailed": "Não foi possível copiar o cartucho: {{detail}}",

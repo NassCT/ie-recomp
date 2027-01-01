@@ -383,6 +383,8 @@
     }
   },
   "mods": {
+    "editorChanges_one": "{{count}} change made in the launcher's editor",
+    "editorChanges_other": "{{count}} changes made in the launcher's editor",
     "title": "Mods",
     "listed": "Installed",
     "folder": "Open folder",
@@ -773,6 +775,7 @@
       },
       "dpad": "D-pad",
       "help": {
+        "menu": "On a controller, View + Menu pressed together open it too (Share + Options, − and +).",
         "fast_forward": "Runs the game several times faster while held (the speed is in the pause menu, General).",
         "fast_forward_toggle": "Switches fast-forward on or off.",
         "turbo": "Presses A over and over while held, to go through dialogue quickly.",
@@ -1481,6 +1484,27 @@
     "copied": "Log copied",
     "saved": "Log saved",
     "attached": "Log attached to the report"
+  },
+  "damagedCopy": {
+    "title": "Your copy differs from the cartridge",
+    "modified": "Part of it does not match what the cartridge says about itself. With a translation or a modified version, this is normal: there is nothing to do.",
+    "again": "Otherwise the copy went wrong, and the game could stop later on. Copy your cartridge again, then add the new file here. Your saves stay."
+  },
+  "padKeys": {
+    "title": "On-screen keyboard",
+    "capitals": "Capitals",
+    "space": "Space",
+    "erase": "Erase",
+    "clear": "Erase all"
+  },
+  "padFiles": {
+    "up": "Folder above",
+    "none": "No {{kinds}} file here.",
+    "folder": "Choose a folder",
+    "here": "This folder",
+    "saveTitle": "Keep the file",
+    "saveText": "It goes to {{path}}",
+    "save": "Keep"
   },
   "failedStart": {
     "title": "The game stopped right after starting",
@@ -2267,7 +2291,7 @@
       "otherVersion": "This cartridge is {{given}}, not {{wanted}}. Give your {{wanted}} cartridge, or choose {{given}} in the game menu at the top.",
       "notSupported": "This is {{title}} ({{region}}, {{language}}, {{code}}): the launcher recognises it, but this cartridge is not supported yet",
       "modified": "This cartridge is a modified version ({{variant}}) that is not supported yet",
-      "unknown": "This cartridge dump is not recognised (it may have been modified, or badly copied). SHA-1: {{sha1}}, expected: {{expected}}",
+      "unknown": "This copy is not the one expected. The launcher needs an unchanged copy: a translated or modified one does not work. If you made it from your own cartridge, something probably went wrong: copy it again. SHA-1: {{sha1}}, expected: {{expected}}",
       "badSha1": "Invalid SHA-1",
       "copyDiskFull": "Could not copy the cartridge (is the disk full?): {{detail}}",
       "copyFailed": "Could not copy the cartridge: {{detail}}",

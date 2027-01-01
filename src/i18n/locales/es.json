@@ -383,6 +383,8 @@
     }
   },
   "mods": {
+    "editorChanges_one": "{{count}} cambio hecho en el editor del launcher",
+    "editorChanges_other": "{{count}} cambios hechos en el editor del launcher",
     "title": "Mods",
     "listed": "Instalados",
     "folder": "Abrir carpeta",
@@ -773,6 +775,7 @@
       },
       "dpad": "Cruceta",
       "help": {
+        "menu": "Con el mando, View + Menu pulsados a la vez también lo abren (Share + Options, − y +).",
         "fast_forward": "Ejecuta el juego varias veces más rápido mientras se mantiene pulsado (la velocidad está en el menú de pausa, General).",
         "fast_forward_toggle": "Activa o desactiva el avance rápido.",
         "turbo": "Pulsa A repetidamente mientras se mantiene pulsado, para pasar rápido los diálogos.",
@@ -1481,6 +1484,27 @@
     "copied": "Registro copiado",
     "saved": "Registro guardado",
     "attached": "Registro adjuntado al informe"
+  },
+  "damagedCopy": {
+    "title": "Tu copia es distinta del cartucho",
+    "modified": "Una parte no coincide con lo que el cartucho dice de sí mismo. Con una traducción o una versión modificada es normal: no hay nada que hacer.",
+    "again": "Si no, la copia salió mal y el juego podría pararse más adelante. Vuelve a copiar tu cartucho y añade aquí el archivo nuevo. Tus partidas se conservan."
+  },
+  "padKeys": {
+    "title": "Teclado en pantalla",
+    "capitals": "Mayúsculas",
+    "space": "Espacio",
+    "erase": "Borrar",
+    "clear": "Borrar todo"
+  },
+  "padFiles": {
+    "up": "Carpeta superior",
+    "none": "Aquí no hay ningún archivo {{kinds}}.",
+    "folder": "Elegir una carpeta",
+    "here": "Esta carpeta",
+    "saveTitle": "Guardar el archivo",
+    "saveText": "Irá a {{path}}",
+    "save": "Guardar"
   },
   "failedStart": {
     "title": "El juego se ha cerrado nada más empezar",
@@ -2267,7 +2291,7 @@
       "otherVersion": "Este cartucho es {{given}}, no {{wanted}}. Elige tu cartucho de {{wanted}} o selecciona {{given}} en el menú de juegos de arriba.",
       "notSupported": "Esto es {{title}} ({{region}}, {{language}}, {{code}}): el lanzador lo reconoce, pero este cartucho todavía no es compatible",
       "modified": "Este cartucho es una versión modificada ({{variant}}) que todavía no es compatible",
-      "unknown": "No se reconoce este dump de cartucho (puede estar modificado o mal copiado). SHA-1: {{sha1}}, esperado: {{expected}}",
+      "unknown": "Esta copia no es la esperada. El launcher necesita una copia sin cambios: una traducida o modificada no funciona. Si la hiciste desde tu cartucho, probablemente algo salió mal: vuelve a copiarlo. SHA-1: {{sha1}}, esperado: {{expected}}",
       "badSha1": "SHA-1 no válido",
       "copyDiskFull": "No se pudo copiar el cartucho (¿está lleno el disco?): {{detail}}",
       "copyFailed": "No se pudo copiar el cartucho: {{detail}}",

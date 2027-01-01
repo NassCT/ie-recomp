@@ -383,6 +383,8 @@
     }
   },
   "mods": {
+    "editorChanges_one": "{{count}} modifica fatta nell’editor del launcher",
+    "editorChanges_other": "{{count}} modifiche fatte nell’editor del launcher",
     "title": "Mod",
     "listed": "Installate",
     "folder": "Apri la cartella",
@@ -773,6 +775,7 @@
       },
       "dpad": "Croce direzionale",
       "help": {
+        "menu": "Con il controller lo aprono anche View + Menu premuti insieme (Share + Options, − e +).",
         "fast_forward": "Fa andare il gioco più volte più veloce finché lo tieni premuto (la velocità è nel menu di pausa, Generale).",
         "fast_forward_toggle": "Attiva o disattiva l’avanti veloce.",
         "turbo": "Preme A di continuo finché lo tieni premuto, per far scorrere i dialoghi in fretta.",
@@ -1481,6 +1484,27 @@
     "copied": "Registro copiato",
     "saved": "Registro salvato",
     "attached": "Registro allegato alla segnalazione"
+  },
+  "damagedCopy": {
+    "title": "La tua copia è diversa dalla cartuccia",
+    "modified": "Una parte non corrisponde a quello che la cartuccia dice di sé. Con una traduzione o una versione modificata è normale: non c’è niente da fare.",
+    "again": "Altrimenti la copia è riuscita male e il gioco potrebbe fermarsi più avanti. Copia di nuovo la tua cartuccia, poi aggiungi qui il nuovo file. I tuoi salvataggi restano."
+  },
+  "padKeys": {
+    "title": "Tastiera su schermo",
+    "capitals": "Maiuscole",
+    "space": "Spazio",
+    "erase": "Cancella",
+    "clear": "Cancella tutto"
+  },
+  "padFiles": {
+    "up": "Cartella superiore",
+    "none": "Nessun file {{kinds}} qui.",
+    "folder": "Scegli una cartella",
+    "here": "Questa cartella",
+    "saveTitle": "Conserva il file",
+    "saveText": "Andrà in {{path}}",
+    "save": "Conserva"
   },
   "failedStart": {
     "title": "Il gioco si è chiuso subito dopo l’avvio",
@@ -2267,7 +2291,7 @@
       "otherVersion": "Questa cartuccia è {{given}}, non {{wanted}}. Fornisci la tua cartuccia di {{wanted}}, oppure scegli {{given}} nel menu dei giochi in alto.",
       "notSupported": "È {{title}} ({{region}}, {{language}}, {{code}}): il launcher la riconosce, ma questa cartuccia non è ancora supportata",
       "modified": "Questa cartuccia è una versione modificata ({{variant}}) non ancora supportata",
-      "unknown": "Questa copia della cartuccia non è riconosciuta (potrebbe essere stata modificata o copiata male). SHA-1: {{sha1}}, atteso: {{expected}}",
+      "unknown": "Questa non è la copia prevista. Il launcher ha bisogno di una copia non modificata: una tradotta o modificata non funziona. Se l’hai fatta dalla tua cartuccia, probabilmente qualcosa è andato storto: copiala di nuovo. SHA-1: {{sha1}}, atteso: {{expected}}",
       "badSha1": "SHA-1 non valido",
       "copyDiskFull": "Impossibile copiare la cartuccia (il disco è pieno?): {{detail}}",
       "copyFailed": "Impossibile copiare la cartuccia: {{detail}}",

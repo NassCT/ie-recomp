@@ -112,9 +112,14 @@ export function Achievements({ game, list, save, menuOpen, onSave }: { game?: Ga
   };
   const grid = useRef<HTMLDivElement>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
-  const scroll = (d: number) => grid.current?.scrollBy({ top: d * 84, behavior: "smooth" });
+  const scroll = (d: number) => {
+    const g = grid.current;
+    if (!g || (d < 0 ? g.scrollTop <= 1 : g.scrollTop + g.clientHeight >= g.scrollHeight - 1)) return false;
+    g.scrollBy({ top: d * 84, behavior: "smooth" });
+    return true;
+  };
   useEffect(() => { if (grid.current) grid.current.scrollTop = 0; }, [filter, game?.id]);
-  usePageKeys({ x: () => setFilter((cur) => filters[(filters.indexOf(cur) + 1) % filters.length]), up: () => scroll(-1), down: () => scroll(1) });
+  usePageKeys({ x: () => setFilter((cur) => filters[(filters.indexOf(cur) + 1) % filters.length]), up: () => scroll(-1), down: () => scroll(1), scrolls: true });
   const shown = useMemo(
     () => list.filter((a) => filter === "all" || (filter === "unlocked" && a.progress >= 1)
       || (filter === "inProgress" && a.progress > 0 && a.progress < 1) || (filter === "locked" && a.progress === 0)),

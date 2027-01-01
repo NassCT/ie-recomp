@@ -27,8 +27,12 @@ export function canMoveModInOrder(mods: Mod[], id: string, step: 1 | -1): boolea
 }
 
 /** A mod's description. The randomizer writes its own in English ("Randomizer: seed hello, no shops,
- *  chaos_levels."): the page tells its options in the launcher's language instead (the seed has its tag). */
+ *  chaos_levels."): the page tells its options in the launcher's language instead (the seed has its tag).
+ *  The editor's mods: how many changes they hold. */
 export function modDescription(m: Pick<Mod, "description" | "randomizer">, t: (key: string, o?: Record<string, unknown>) => string): string {
+  // The editor says it in English too. Older launchers told a number for each part: « 1 players, 0 techniques… ».
+  const counts = m.description.includes("launcher's editor") && m.description.match(/\d+/g);
+  if (counts) return t("mods.editorChanges", { count: counts.reduce((sum, n) => sum + Number(n), 0) });
   const head = `Randomizer: seed ${m.randomizer}, `;
   if (!m.randomizer || !m.description.startsWith(head)) return m.description;
   const [listed, ...rest] = m.description.slice(head.length).split(".");
@@ -128,9 +132,10 @@ export function Mods({ ways, gameCode, mods, onToggle, onInstall, onUninstall, o
 
   const step = useCallback((d: number) => {
     const i = mods.findIndex((x) => x.id === m?.id);
-    if (!m || i < 0) return;
-    const next = mods[Math.min(mods.length - 1, Math.max(0, i + d))];
-    if (next) selectAndReveal(next.id);
+    const next = m && i >= 0 ? mods[i + d] : undefined;
+    if (!next) return false;
+    selectAndReveal(next.id);
+    return true;
   }, [mods, m, selectAndReveal]);
 
   // A native mod that cannot run here is only turned off, never on.

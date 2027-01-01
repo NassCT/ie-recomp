@@ -31,6 +31,7 @@
 .ed .find input { height: auto; padding: 0; border: 0; background: none; }
 .ed select, .ed-lang select { padding-right: 26px; text-overflow: ellipsis; }
 .ed input:focus, .ed select:focus, .ed-lang select:focus { outline: 0; border-color: var(--cyan); }
+.key-nav .ed input:where(:not([type="range"])):focus, .key-nav .ed select:focus, .key-nav .ed-lang select:focus { outline: 2px solid var(--yellow); outline-offset: 1px; }
 .ed input[readonly] { color: var(--mute); }
 .fd { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: var(--t-sm); color: var(--mute); }
 .fd > input:not(.nb), .fd > select { width: 100%; }

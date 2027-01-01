@@ -383,6 +383,8 @@
     }
   },
   "mods": {
+    "editorChanges_one": "{{count}} changement fait dans l'éditeur du launcher",
+    "editorChanges_other": "{{count}} changements faits dans l'éditeur du launcher",
     "title": "Mods",
     "listed": "Installés",
     "folder": "Ouvrir le dossier",
@@ -773,6 +775,7 @@
       },
       "dpad": "Croix",
       "help": {
+        "menu": "À la manette, View + Menu pressés ensemble l'ouvrent aussi (Share + Options, − et +).",
         "fast_forward": "Fait tourner le jeu plusieurs fois plus vite tant qu’on maintient (la vitesse est dans le menu pause, Général).",
         "fast_forward_toggle": "Active ou désactive l’accélération.",
         "turbo": "Appuie sur A en boucle tant qu’on maintient, pour faire défiler les dialogues vite.",
@@ -1481,6 +1484,27 @@
     "copied": "Journal copié",
     "saved": "Journal enregistré",
     "attached": "Journal joint au rapport"
+  },
+  "damagedCopy": {
+    "title": "Ta copie diffère de la cartouche",
+    "modified": "Une partie ne correspond pas à ce que la cartouche dit d’elle-même. Avec une traduction ou une version modifiée, c’est normal : il n’y a rien à faire.",
+    "again": "Sinon, la copie est ratée, et le jeu pourrait s’arrêter plus tard. Refais la copie de ta cartouche, puis ajoute le nouveau fichier ici. Tes sauvegardes restent."
+  },
+  "padKeys": {
+    "title": "Clavier à l’écran",
+    "capitals": "Majuscules",
+    "space": "Espace",
+    "erase": "Effacer",
+    "clear": "Tout effacer"
+  },
+  "padFiles": {
+    "up": "Dossier au-dessus",
+    "none": "Aucun fichier {{kinds}} ici.",
+    "folder": "Choisir un dossier",
+    "here": "Ce dossier",
+    "saveTitle": "Garder le fichier",
+    "saveText": "Il ira dans {{path}}",
+    "save": "Garder"
   },
   "failedStart": {
     "title": "Le jeu s’est arrêté juste après son départ",
@@ -2267,7 +2291,7 @@
       "otherVersion": "Cette cartouche est {{given}}, pas {{wanted}}. Donne ta cartouche {{wanted}}, ou choisis {{given}} dans le menu du jeu en haut.",
       "notSupported": "C’est {{title}} ({{region}}, {{language}}, {{code}}) : le launcher la reconnaît, mais cette cartouche n’est pas encore prise en charge",
       "modified": "Cette cartouche est une version modifiée ({{variant}}) qui n’est pas encore prise en charge",
-      "unknown": "Cette copie de cartouche n’est pas reconnue (elle a peut-être été modifiée, ou mal copiée). SHA-1 : {{sha1}}, attendu : {{expected}}",
+      "unknown": "Cette copie n’est pas celle attendue. Il faut une copie non modifiée : une version traduite ou modifiée ne marche pas. Si tu l’as faite depuis ta cartouche, elle est sans doute ratée : refais-la. SHA-1 : {{sha1}}, attendu : {{expected}}",
       "badSha1": "SHA-1 invalide",
       "copyDiskFull": "Copie de la cartouche impossible (disque plein ?) : {{detail}}",
       "copyFailed": "Copie de la cartouche impossible : {{detail}}",

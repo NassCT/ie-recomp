@@ -202,7 +202,7 @@ export interface InstalledMod { id: string; name: string; replaced: boolean }
 /** Asks the player for a mod's .zip; null if they cancelled. */
 export async function pickMod(): Promise<string | null> {
   if (!inTauri) return browserOnly("Install a mod");
-  const { open } = await import("@tauri-apps/plugin-dialog");
+  const { open } = await import("../lib/fileDialog");
   const picked = await open({ multiple: false, directory: false, filters: [{ name: i18n.t("dialogs.modFilter"), extensions: ["zip"] }] });
   return typeof picked === "string" ? picked : null;
 }
@@ -216,7 +216,7 @@ export async function installMod(path: string, expectedCode: string | null = nul
 /** Writes a mod as a .zip to share, where the player chooses; false if they closed the window. */
 export async function exportMod(id: string, expectedCode: string | null = null): Promise<boolean> {
   if (!inTauri) return browserOnly("Export");
-  const { save } = await import("@tauri-apps/plugin-dialog");
+  const { save } = await import("../lib/fileDialog");
   const path = await save({ defaultPath: `${id.replace(/\.zip$/i, "")}.zip`, filters: [{ name: i18n.t("dialogs.modFilter"), extensions: ["zip"] }] });
   if (!path) return false;
   await invoke("export_mod", { id, path, expectedCode });
@@ -248,7 +248,7 @@ export async function importSave(): Promise<string | null> {
 export async function pickSaveFile(platform = currentGame()?.platform): Promise<string | null> {
   if (!inTauri && mockOtherImport) return "ventisca-eterna.sav";
   if (!inTauri) return browserOnly("Import");
-  const { open } = await import("@tauri-apps/plugin-dialog");
+  const { open } = await import("../lib/fileDialog");
   const extensions = saveImportExtensions(platform);
   const path = await open({ multiple: false, directory: false, filters: [{ name: i18n.t("dialogs.saveFilter"), extensions }] });
   return typeof path === "string" ? path : null;
@@ -289,7 +289,7 @@ export function ie3SaveFile(code: string): string {
 export async function exportSave(id: string, exportedCode?: string, expectedCode = currentGame()?.id ?? null): Promise<boolean> {
   if (!inTauri) return browserOnly("Export");
   const cur = expectedCode ? gameOfCode(expectedCode) : currentGame();
-  const { save } = await import("@tauri-apps/plugin-dialog");
+  const { save } = await import("../lib/fileDialog");
   const ctr = cur?.platform === "3ds";
   const path = await save(ctr
     ? { defaultPath: ie3SaveFile(exportedCode ?? cur.id), filters: [{ name: i18n.t("dialogs.saveFilter"), extensions: ["dat", "sav"] }] }
@@ -311,7 +311,7 @@ export async function loadSharedTeams(id: string, expectedCode = currentGame()?.
 /** Writes the save's team in a file the player chooses; false if they closed the window. */
 export async function exportSharedTeam(id: string, name: string, expectedCode = currentGame()?.id ?? null): Promise<boolean> {
   if (!inTauri) return browserOnly("Export");
-  const { save } = await import("@tauri-apps/plugin-dialog");
+  const { save } = await import("../lib/fileDialog");
   const path = await save({ defaultPath: `${name}.ieteam`, filters: teamFilter() });
   if (!path) return false;
   await invoke("export_shared_team", { id, path, expectedCode });
@@ -321,7 +321,7 @@ export async function exportSharedTeam(id: string, name: string, expectedCode = 
 /** Adds the team of a file the player chooses; false if they closed the window. */
 export async function addSharedTeam(id: string, expectedCode = currentGame()?.id ?? null): Promise<boolean> {
   if (!inTauri) return browserOnly("Import");
-  const { open } = await import("@tauri-apps/plugin-dialog");
+  const { open } = await import("../lib/fileDialog");
   const path = await open({ multiple: false, directory: false, filters: teamFilter() });
   if (typeof path !== "string") return false;
   await invoke("add_shared_team", { id, path, expectedCode });
@@ -495,7 +495,7 @@ export async function importInstall(): Promise<ImportReport | null> {
   if (importInstallBusy) return null;
   importInstallBusy = true;
   try {
-    const { open, confirm } = await import("@tauri-apps/plugin-dialog");
+    const { open, confirm } = await import("../lib/fileDialog");
     const path = await open({ multiple: false, directory: true });
     if (!path) return null;
     const { report, token } = await invoke<{ report: ImportReport; token: string }>("inventory_install", { path });
@@ -563,6 +563,17 @@ export const mockFailedStart: FailedStart | null = inTauri || !launcherParams.ha
 /** The same for a game the last launcher left alone (« close on play »). */
 export async function failedStartBefore(): Promise<FailedStart | null> {
   return inTauri ? invoke<FailedStart | null>("failed_start") : null;
+}
+
+/** tell: a 3DS copy whose own sums are wrong (damaged, or a translation), not told yet; rebuild: a good one took its
+ *  place, the game is to be prepared again. In the browser, "?damagedcopy". */
+export async function damagedCopy(gameCode: string): Promise<"nothing" | "tell" | "rebuild"> {
+  return inTauri ? invoke("damaged_copy", { gameCode }) : launcherParams.has("damagedcopy") ? "tell" : "nothing";
+}
+
+/** The player closed that message: not shown again for this copy. */
+export async function damagedCopyTold(gameCode: string): Promise<void> {
+  if (inTauri) await invoke("damaged_copy_told", { gameCode });
 }
 
 /** The kit before takes its place again; its version. */
@@ -651,10 +662,28 @@ export async function prepareStatus(): Promise<PrepStatus> {
 /** The end of a preparation (`prepare-done`). */
 export interface PrepDone { jobId: number; ok: boolean; error: string | null; cancelled?: boolean; recovered?: boolean; nativeElapsedMs?: number | null }
 
+/** What the launcher's own choice of a file shows (commands/pad_files.rs). */
+export interface FileEntry { name: string; path: string }
+export interface FileList { path: string; parent: string | null; folders: FileEntry[]; files: FileEntry[]; places: FileEntry[] }
+
+/** What is in a folder (null: the first usual one that opens). In the browser, an example. */
+export async function browseFiles(path: string | null, extensions: string[]): Promise<FileList> {
+  if (inTauri) return invoke<FileList>("browse_files", { path, extensions });
+  const places = ["Downloads", "Documents", "deck", "SD"].map((name) => ({ name, path: `/home/deck/${name}` }));
+  const at = path ?? places[0].path;
+  const named = (names: string[]) => names.map((name) => ({ name, path: `${at}/${name}` }));
+  return { path: at, parent: "/home/deck", places, folders: named(["Games", "Screenshots"]), files: at.endsWith("Games") ? [] : named([`Inazuma Eleven 2 - Firestorm.${extensions[0]}`]) };
+}
+
+/** A name that is free in the Downloads folder. */
+export async function downloadPath(name: string): Promise<string> {
+  return inTauri ? invoke<string>("download_path", { name }) : `/home/deck/Downloads/${name}`;
+}
+
 /** Asks the player for the cartridge (.nds, .3ds, .cci); null if they cancelled. */
 export async function pickCartridge(): Promise<string | null> {
-  if (!inTauri) return browserOnly("Choose the cartridge");
-  const { open } = await import("@tauri-apps/plugin-dialog");
+  if (!inTauri && !launcherParams.has("files")) return browserOnly("Choose the cartridge");
+  const { open } = await import("../lib/fileDialog");
   const path = await open({ multiple: false, directory: false, filters: [{ name: i18n.t("dialogs.cartridgeFilter"), extensions: ["nds", "3ds", "cci"] }] });
   return typeof path === "string" ? path : null;
 }
@@ -1035,7 +1064,7 @@ export async function exportLog(l: LogFile): Promise<boolean> {
     // Native source capture runs before SAF opens; no late root lookup.
     return invoke<boolean>("export_log", { name, expectedGame, defaultName, filterTitle });
   }
-  const { save } = await import("@tauri-apps/plugin-dialog");
+  const { save } = await import("../lib/fileDialog");
   const path = await save({ defaultPath: defaultName, filters: [{ name: filterTitle, extensions: ["log", "txt"] }] });
   if (!path) return false;
   return invoke<boolean>("export_log", { name, path, expectedGame });
@@ -1065,7 +1094,7 @@ export async function saveReport(report: Report): Promise<boolean> {
   if (await isMobileLauncher()) {
     return invoke<boolean>("save_report", { report, defaultName, filterTitle });
   }
-  const { save } = await import("@tauri-apps/plugin-dialog");
+  const { save } = await import("../lib/fileDialog");
   const path = await save({ defaultPath: defaultName, filters: [{ name: filterTitle, extensions: ["zip"] }] });
   if (!path) return false;
   return invoke<boolean>("save_report", { report, path });
@@ -1085,7 +1114,7 @@ export async function loadPicture(path: string): Promise<ReportShot> {
 /** Asks the player for pictures (outside Tauri: null, the form uses the browser's file input). */
 export async function pickPictures(): Promise<ReportShot[] | null> {
   if (!inTauri) return null;
-  const { open } = await import("@tauri-apps/plugin-dialog");
+  const { open } = await import("../lib/fileDialog");
   const paths = await open({ multiple: true, directory: false, filters: [{ name: i18n.t("dialogs.pictureFilter"), extensions: shotTypes }] });
   if (!paths) return [];
   return Promise.all((Array.isArray(paths) ? paths : [paths]).map(loadPicture));
