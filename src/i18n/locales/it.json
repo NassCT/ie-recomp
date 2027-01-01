@@ -650,6 +650,7 @@
       "sound": "Audio",
       "saves": "Salvataggi e file"
     },
+    "controlsNote": "«Tieni premuto B per» (correre o camminare) resta nel tuo salvataggio: si imposta nel menu pausa del gioco (Esc).",
     "buttonIcons": {
       "name": "Icone dei pulsanti",
       "desc": "I tasti mostrati in fondo allo schermo e nel menu di pausa del gioco",
@@ -959,14 +960,14 @@
       }
     },
     "textures": {
-      "name": "Texture levigate",
+      "name": "Filtro texture",
       "desc": "Ammorbidisce i pixel delle immagini sul 3D, cosa che il DS non faceva. Serve una risoluzione 3D sopra DS originale.",
       "desc3ds": "Come sul 3DS: sfuma i pixel dei terreni e degli edifici. I personaggi restano nitidi."
     },
     "renderer": {
       "descAndroid": "Auto prova Vulkan quando possibile. Il gioco può usare un altro renderer se necessario. Si applica all’avvio.",
       "unavailable": "Il renderer salvato non è disponibile su questo dispositivo. Scegline uno disponibile per il prossimo avvio.",
-      "name": "Renderer",
+      "name": "Motore di rendering",
       "desc": "Come il gioco mostra l’immagine tramite la tua scheda grafica; Auto sceglie Direct3D 12, Vulkan o Metal quando può. Usato all’avvio del gioco.",
       "desc3ds": "Come il gioco mostra l’immagine tramite la tua scheda grafica; Auto sceglie Vulkan o Metal quando può. Usato all’avvio del gioco.",
       "choices": {
@@ -981,14 +982,14 @@
     "antialiasing": {
       "needsAvailable": "Richiede un renderer compatibile: {{renderers}}. Selezionane uno nel motore di rendering e riavvia il gioco.",
       "autoConditional": "Smussa i bordi con un renderer compatibile. Auto può ripiegare su un altro renderer.",
-      "name": "Bordi levigati (anti-aliasing)",
+      "name": "Bordi levigati",
       "desc": "Ammorbidisce i bordi a scaletta del 3D.",
-      "needs": "Serve Direct3D 12, Vulkan o Metal: scegline uno in Renderer, poi riavvia il gioco."
+      "needs": "Serve Direct3D 12, Vulkan o Metal: scegline uno in Motore di rendering, poi riavvia il gioco."
     },
     "stylus": {
       "title": "Touch screen con il controller",
       "stick": {
-        "name": "Levetta del cursore",
+        "name": "Cursore dello stilo",
         "desc": "La levetta che muove un cursore sullo schermo inferiore, per usare il touch screen senza mouse",
         "choices": {
           "right": "Destra",
@@ -1001,12 +1002,12 @@
         "desc": "Quanto è veloce il cursore con la levetta spinta fino in fondo"
       },
       "acceleration": {
-        "name": "Accelerazione",
+        "name": "Accelerazione del cursore",
         "desc": "Più lento vicino al centro della levetta per tocchi precisi, più veloce se resta spinta"
       }
     },
     "vsync": {
-      "name": "Sincronia verticale",
+      "name": "VSync",
       "desc": "Ogni immagine è mostrata al ritmo dello schermo: l'immagine non scatta e non si strappa più quando scorre. Auto: sugli schermi a circa 60 Hz; Attiva: su tutti gli schermi; Disattivata: il ritmo del DS.",
       "desc3ds": "Ogni immagine è mostrata al ritmo dello schermo: l'immagine non scatta e non si strappa più quando scorre. Auto: sugli schermi a circa 60 Hz; Attiva: su tutti gli schermi; Disattivata: il ritmo del 3DS.",
       "auto": "Auto",
@@ -1082,7 +1083,7 @@
       }
     },
     "gameLanguage": {
-      "name": "Lingua della console",
+      "name": "Lingua del gioco",
       "auto": "Auto",
       "note": "Auto segue la lingua del launcher. Le cartucce europee includono inglese, francese e tedesco (AXGP, AXBP, AXSP) oppure inglese, spagnolo e italiano (AXGZ, AXBZ, AXSZ)."
     },
@@ -1138,7 +1139,7 @@
     },
     "gameA11y": {
       "achievementPopups": {
-        "name": "Notifiche dei traguardi",
+        "name": "Notifiche obiettivi",
         "desc": "Mostra una notifica in un angolo del gioco quando sblocchi un traguardo."
       },
       "title": "Nel gioco",
@@ -1313,7 +1314,7 @@
       "desc": "Lo schermo superiore e quello inferiore si scambiano di posto (F4 durante la partita)."
     },
     "filter": {
-      "name": "Filtro dello schermo",
+      "name": "Filtro schermo",
       "desc": "L’aspetto dei pixel dell’immagine: Pixel mostra quelli del DS, Griglia DS aggiunge le linee del suo schermo.",
       "desc3ds": "L’aspetto dei pixel dell’immagine: Pixel mostra quelli del 3DS, Griglia 3DS aggiunge le linee del suo schermo.",
       "choices": {
@@ -1404,6 +1405,14 @@
       "mute": {
         "name": "Muto",
         "desc": "Nessun suono nel gioco."
+      },
+      "music": {
+        "name": "Musica",
+        "desc": "Solo la musica, sotto il volume generale. 100: come nel gioco."
+      },
+      "effects": {
+        "name": "Effetti sonori",
+        "desc": "Gli effetti e le voci, sotto il volume generale. 100: come nel gioco."
       },
       "quality": {
         "name": "Qualità del suono",

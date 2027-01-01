@@ -650,6 +650,7 @@
       "sound": "Sound",
       "saves": "Saves and files"
     },
+    "controlsNote": "“Hold B to” (run or walk) is kept in your save: it is set in the game's pause menu (Esc).",
     "buttonIcons": {
       "name": "Button icons",
       "desc": "The keys shown at the bottom of the screen and in the game's pause menu",
@@ -981,14 +982,14 @@
     "antialiasing": {
       "needsAvailable": "Requires a compatible renderer: {{renderers}}. Choose one in Renderer, then start the game again.",
       "autoConditional": "Softens jagged edges with a compatible renderer. Auto may fall back to another renderer.",
-      "name": "Edge smoothing (anti-aliasing)",
+      "name": "Edge smoothing",
       "desc": "Softens the jagged edges of the 3D.",
       "needs": "Needs Direct3D 12, Vulkan or Metal: choose one in Renderer, then start the game again."
     },
     "stylus": {
       "title": "Touch screen with a controller",
       "stick": {
-        "name": "Cursor stick",
+        "name": "Stylus cursor",
         "desc": "The stick that moves a cursor over the bottom screen, to play the touch screen without a mouse",
         "choices": {
           "right": "Right",
@@ -1001,7 +1002,7 @@
         "desc": "How fast the cursor moves with the stick pushed all the way"
       },
       "acceleration": {
-        "name": "Acceleration",
+        "name": "Cursor acceleration",
         "desc": "Slower near the middle of the stick for precise touches, faster when it stays pushed"
       }
     },
@@ -1082,7 +1083,7 @@
       }
     },
     "gameLanguage": {
-      "name": "Console language",
+      "name": "Game language",
       "auto": "Auto",
       "note": "Auto follows the launcher language. The European cartridges include English, French and German (AXGP, AXBP, AXSP) or English, Spanish and Italian (AXGZ, AXBZ, AXSZ)."
     },
@@ -1404,6 +1405,14 @@
       "mute": {
         "name": "Mute",
         "desc": "No sound at all in the game."
+      },
+      "music": {
+        "name": "Music volume",
+        "desc": "The music alone, under the main volume. 100 is as the game plays it."
+      },
+      "effects": {
+        "name": "Sound effects",
+        "desc": "The effects and the voices, under the main volume. 100 is as the game plays them."
       },
       "quality": {
         "name": "Sound quality",
