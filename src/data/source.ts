@@ -563,6 +563,18 @@ export const mockFailedStart: FailedStart | null = inTauri || !launcherParams.ha
   : { gameCode: "BEEF", failures: launcherParams.get("failedstart") === "2" ? 2 : 1, version: "0.1.66", previous: launcherParams.get("failedstart") === "2" ? "0.1.65" : null, mods: true };
 
 /** The same for a game the last launcher left alone (« close on play »). */
+/** The page is there (Linux: an update is then known to have started). The launcher's version that did not start, if the
+ *  one before was brought back. */
+export async function pageUp(): Promise<string | null> {
+  return inTauri ? (wentBack ??= invoke<string | null>("page_up")) : null;
+}
+// Told once: React mounts twice in development.
+let wentBack: Promise<string | null> | undefined;
+
+export async function pageSettled(): Promise<void> {
+  if (inTauri) await invoke("page_settled");
+}
+
 export async function failedStartBefore(): Promise<FailedStart | null> {
   return inTauri ? invoke<FailedStart | null>("failed_start") : null;
 }
@@ -697,8 +709,8 @@ export interface Versions { current?: string | null; latest?: string | null; not
 /** `managed`: installed by a game catalog (src-tauri/src/catalog.rs), which brings the updates: its
  *  name, or "" when it does not say it. `portable`: a portable copy (updates.rs, `portable`), which
  *  never updates itself nor asks GitHub. `kit3ds`: Inazuma Eleven 3's kit, without `current` until
- *  the player downloads it. */
-export interface UpdateStatus { launcher: Versions; kit: Versions; kit3ds?: Versions; error?: string | null; managed?: string | null; portable?: boolean; inventoryUnknown?: boolean }
+ *  the player downloads it. `kitsInside`: a Linux AppImage (appimage.rs), whose kits come with it. */
+export interface UpdateStatus { launcher: Versions; kit: Versions; kit3ds?: Versions; error?: string | null; managed?: string | null; portable?: boolean; kitsInside?: boolean; inventoryUnknown?: boolean }
 export interface UpdateStep { step: string; progress: number }
 export interface UpdateDone { target: "kit" | "kit3ds" | "launcher"; ok: boolean; version?: string | null; error?: string | null }
 /** The Inazuma Eleven 3 (3DS) kit (Rust `kit3ds_status`, updates.rs): installed, published as
