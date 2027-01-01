@@ -941,6 +941,7 @@ pub fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> R
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir_all(work.join("obj")).map_err(|e| e.to_string())?;
     let result = build_in(paths, &sdk, v, &ndk, &work, report, cancel);
+    let result = result.map_err(|e| prepare::module_failed(paths, e));
     let _ = std::fs::remove_dir_all(&work);
     result
 }

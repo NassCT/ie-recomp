@@ -22,6 +22,8 @@ use crate::prepare::{run_or_cancel, s, Stop};
 const FORMAT: &str = "ie-objects-2";
 /// A SHA-256 in hexadecimal, and the line's end: what each kept file begins with (that of the rest).
 const HEAD: usize = 65;
+/// Nothing is kept when less than this is free: the preparation needs the room itself.
+const ROOM: u64 = 512 << 20;
 
 pub(crate) struct ObjectCache {
     dir: PathBuf,
@@ -107,6 +109,9 @@ impl ObjectCache {
     }
 
     pub(crate) fn keep(&self, key: &str, object: &Path) {
+        if crate::desktop_layout::available_space(&self.dir).is_ok_and(|free| free < ROOM) {
+            return;
+        }
         let Ok(bytes) = std::fs::read(object) else { return };
         let part = self.dir.join(format!("{key}.part"));
         let mut whole = format!("{}\n", sum(&bytes)).into_bytes();
@@ -139,20 +144,37 @@ impl ObjectCache {
 fn compiled_lines(text: &[u8]) -> Vec<&[u8]> {
     let word = |b: u8| b.is_ascii_alphanumeric() || b == b'_' || b == b'$' || b >= 0x80;
     let lines: Vec<&[u8]> = text.split_inclusive(|b| *b == b'\n').collect();
-    let declared = |line: &[u8]| -> Option<(usize, usize)> {
+    // In a raw string, a line is data.
+    if text.windows(2).any(|w| w == b"R\"") {
+        return lines;
+    }
+    let declares = |line: &[u8]| -> Option<(usize, usize)> {
         let rest = line.strip_prefix(b"void ")?.strip_suffix(b");\n")?;
         let name = rest.iter().position(|b| !word(*b))?;
         let arguments = rest[name..].strip_prefix(b"(")?;
         let plain = arguments.iter().all(|b| word(*b) || b" &*:,".contains(b));
         (name > 0 && plain).then_some((5, 5 + name))
     };
-    let mut named: HashMap<&[u8], u32> = lines.iter().filter_map(|l| declared(l).map(|(a, b)| (&l[a..b], 0))).collect();
+    // Not after a line that goes on in the next (`static`, an attribute): what was before it would
+    // then apply to another.
+    let mut whole = true;
+    let declared: Vec<Option<&[u8]>> = lines
+        .iter()
+        .map(|l| {
+            let found = if whole { declares(l).map(|(a, b)| &l[a..b]) } else { None };
+            if let Some(last) = l.trim_ascii().last() {
+                whole = b";{}".contains(last);
+            }
+            found
+        })
+        .collect();
+    let mut named: HashMap<&[u8], u32> = declared.iter().flatten().map(|n| (*n, 0)).collect();
     for name in text.split(|b| !word(*b)).filter(|n| !n.is_empty()) {
         if let Some(n) = named.get_mut(name) {
             *n += 1;
         }
     }
-    lines.into_iter().filter(|l| declared(l).is_none_or(|(a, b)| named[&l[a..b]] != 1)).collect()
+    lines.into_iter().zip(declared).filter(|(_, n)| n.is_none_or(|n| named[n] != 1)).map(|(l, _)| l).collect()
 }
 
 /// Every game's kept files go: the player asked for the game to be built again, or the disk is full.
@@ -160,19 +182,27 @@ pub(crate) fn forget(local: &Path) {
     let _ = std::fs::remove_dir_all(local.join("objects"));
 }
 
-/// What tells a compiler from another: what it says of itself, and its program file.
+/// What tells a compiler from another: what it says of itself, the options it adds by itself (its
+/// configuration files, the environment, the processor), and its program file.
 fn identity(cc: &Path) -> Option<String> {
-    let mut cmd = std::process::Command::new(cc);
-    crate::host_env::apply(&mut cmd);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-    }
-    let said = cmd.arg("--version").stdin(std::process::Stdio::null()).output().ok().filter(|o| o.status.success())?.stdout;
-    if said.is_empty() {
+    let ask = |args: &[&str]| {
+        let mut cmd = std::process::Command::new(cc);
+        crate::host_env::apply(&mut cmd);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        }
+        // Clang's answer names the folder it runs in.
+        cmd.current_dir(std::env::temp_dir());
+        cmd.args(args).stdin(std::process::Stdio::null()).output().ok().filter(|o| o.status.success())
+    };
+    let mut said = ask(&["--version"])?.stdout;
+    let adds = ask(&["-###", "-S", "-x", "c++", "-o", "-", "-"])?.stderr;
+    if said.is_empty() || adds.is_empty() {
         return None;
     }
+    said.extend_from_slice(&adds);
     // By its name alone ("c++"), it is looked for where the system does.
     let file = if cc.components().count() > 1 {
         Some(cc.to_path_buf())
@@ -289,6 +319,8 @@ mod tests {
             "void f(Cpu& c);",
             "void (Cpu& c);\n",
             "void f(Cpu& c,\n int n);\n",
+            "static\nvoid f(int c);\nint g() {}\n",
+            "const char* t = R\"(\nvoid f(int c);\n)\";\n",
         ] {
             assert_eq!(text(kept), kept);
         }

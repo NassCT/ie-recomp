@@ -979,7 +979,8 @@ describe("trustworthy preparation state and progress", () => {
   });
   test("only real PC byte/file steps have measured progress; Android and final checks never claim percent", () => {
     assert.deepEqual(prepPolicy.measuredPreparation({ step: "compile", detail: "10|3", progress: 0.3 }, false),
-      { fraction: 0.3, files: { done: 3, total: 10, threads: 3 } });
+      { fraction: 0.3, files: { done: 3, total: 10, threads: 3, reused: 0 } });
+    assert.equal(prepPolicy.measuredPreparation({ step: "compile", detail: "10|3|2", progress: 0.3 }, false).files.reused, 2);
     for (const step of [
       { step: "compile", detail: "10|3", progress: 0.99 },
       { step: "link", detail: "", progress: 1 },
@@ -1034,26 +1035,33 @@ describe("trustworthy preparation state and progress", () => {
     assert.equal(prepPolicy.preparationPhase({ step: "link", detail: "", progress: -1 }), 3);
   });
   test("the time left comes from the pace seen, and from nothing else", () => {
-    const pace = new prepPolicy.CompilePace(), s = 1000;
-    assert.equal(pace.left(0, 100, 0), null);
-    assert.equal(pace.left(10, 100, 10 * s), null, "too early to tell");
-    assert.equal(pace.left(20, 100, 40 * s), 160 * s);
-    assert.equal(pace.left(50, 100, 100 * s), 100 * s);
-    assert.equal(pace.left(50, 100, 110 * s), 110 * s, "a long file slows the pace");
-    assert.equal(pace.left(100, 100, 200 * s), null, "nothing left");
+    const s = 1000, pace = new prepPolicy.CompilePace(), left = (done, total, at, reused = 0) => pace.left(done, total, done, reused, at);
+    assert.equal(left(0, 100, 0), null);
+    assert.equal(left(10, 100, 10 * s), null, "too early to tell");
+    assert.equal(left(20, 100, 40 * s), 160 * s);
+    assert.equal(left(50, 100, 100 * s), 100 * s);
+    assert.equal(left(50, 100, 110 * s), 50 * 70 / 30 * s, "a long file slows the pace");
+    assert.equal(left(100, 100, 200 * s), null, "nothing left");
     // A retry, another game, the phone asleep, a clock gone back: measured again.
-    assert.equal(pace.left(0, 100, 201 * s), null);
-    assert.equal(pace.left(50, 100, 251 * s), 50 * s);
-    assert.equal(pace.left(60, 200, 252 * s), null);
-    assert.equal(pace.left(100, 200, 292 * s), 100 * s);
-    assert.equal(pace.left(110, 200, 500 * s), null);
-    assert.equal(pace.left(120, 200, 400 * s), null);
-    // Most files taken from before, in no time: what follows counts alone once measured again.
+    assert.equal(left(0, 100, 201 * s), null);
+    assert.equal(left(50, 100, 251 * s), 50 * s);
+    assert.equal(left(60, 200, 252 * s), null);
+    assert.equal(left(100, 200, 292 * s), 100 * s);
+    assert.equal(left(110, 200, 500 * s), null);
+    assert.equal(left(120, 200, 400 * s), null);
+    for (const bad of [[1, 0], [-1, 10], [11, 10], [NaN, 10], [1, NaN]]) assert.equal(pace.left(bad[0], bad[1], 1, 0, 0), null);
+    assert.equal(pace.left(1, 10, 1, 0, NaN), null);
+    assert.equal(pace.left(1, 10, 1, 2, 0), null);
+
+    // 230 files taken from before in ten seconds, then 30 to compile, ten seconds each: it says
+    // nothing while that minute is in sight, then the truth.
     const kept = new prepPolicy.CompilePace();
-    assert.equal(kept.left(0, 100, 0), null);
-    assert.equal(kept.left(2, 100, 60 * s), null, "too little to tell");
-    for (const bad of [[1, 0], [-1, 10], [11, 10], [NaN, 10], [1, NaN]]) assert.equal(kept.left(bad[0], bad[1], 0), null);
-    assert.equal(kept.left(1, 10, NaN), null);
+    for (let t = 0; t <= 10; t++) assert.equal(kept.left(23 * t, 260, 23 * t, 23 * t, t * s), null);
+    for (let t = 11; t < 310; t++) {
+      const done = 230 + Math.floor((t - 10) / 10), said = kept.left(done, 260, done, 230, t * s), real = (310 - t) * s;
+      if (t < 70) assert.equal(said, null);
+      else assert.ok(Math.abs(said - real) <= 0.25 * real + 15 * s, `${t}: ${said} for ${real}`);
+    }
   });
   test("UI connects recovery, real status and selection guards to the backend", () => {
     const hook = sources("lib/preparation.ts"), ui = sources("components/Preparation.tsx"), app = sources("App.tsx");

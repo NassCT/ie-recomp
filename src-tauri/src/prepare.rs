@@ -491,6 +491,22 @@ fn failed_with(paths: &Paths, error: String, full: bool) -> String {
             }
         }
     }
+    or_disk_full(paths, error, full)
+}
+
+/// The same for the Android module, whose work has its own folder.
+pub(crate) fn module_failed(paths: &Paths, error: String) -> String {
+    if is_cancelled(&error) {
+        return error;
+    }
+    let full = disk_full(&paths.local, ROOM);
+    if full {
+        crate::object_cache::forget(&paths.local);
+    }
+    or_disk_full(paths, error, full)
+}
+
+fn or_disk_full(paths: &Paths, error: String, full: bool) -> String {
     // The file given is not a cartridge the launcher takes: true with any disk.
     let about_the_file = crate::error::code_of(&error).is_some_and(|c| c.starts_with("cartridge.") && !c.starts_with("cartridge.copy"));
     if !full || about_the_file {
@@ -803,7 +819,9 @@ fn copy_sdl3_libs(lib_dir: &Path, game: &Path) -> std::io::Result<()> {
 pub(crate) fn compile_jobs(paths: &Paths, jobs: &[(Vec<String>, PathBuf)], kept: Option<&ObjectCache>, report: Report, cancel: &AtomicBool) -> Result<(), String> {
     let total = jobs.len();
     let threads = workers();
-    report(Step { step: "compile", progress: 0.0, detail: format!("{total}|{threads}") });
+    // The files kept from before cost no time: the screen leaves them out of the pace.
+    let detail = || format!("{total}|{threads}|{}", kept.map_or(0, |k| k.taken()));
+    report(Step { step: "compile", progress: 0.0, detail: detail() });
     let next = AtomicUsize::new(0);
     let done = AtomicUsize::new(0);
     let failure: Mutex<Option<String>> = Mutex::new(None);
@@ -823,7 +841,7 @@ pub(crate) fn compile_jobs(paths: &Paths, jobs: &[(Vec<String>, PathBuf)], kept:
                     }
                 }
                 let n = done.fetch_add(1, Ordering::SeqCst) + 1;
-                report(Step { step: "compile", progress: n as f64 / total as f64, detail: format!("{total}|{threads}") });
+                report(Step { step: "compile", progress: n as f64 / total as f64, detail: detail() });
             });
         }
     });

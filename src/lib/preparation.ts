@@ -79,7 +79,7 @@ export function androidCompileMeasurement(step: PrepStep | null, android: boolea
 
 /** PC reports measured bytes/files through its established Step contract.
  * Android's exact unit count is separate; no native percentage or ETA. */
-export function measuredPreparation(step: PrepStep | null, android: boolean): { fraction: number | null; files: { done: number; total: number; threads: number } | null } {
+export function measuredPreparation(step: PrepStep | null, android: boolean): { fraction: number | null; files: { done: number; total: number; threads: number; reused: number } | null } {
   if (android || !step || step.step === "done" || !Number.isFinite(step.progress) || step.progress < 0 || step.progress > 1)
     return { fraction: null, files: null };
   // Only these engine reports count actual bytes/files. Some steps report 0 or
@@ -88,31 +88,37 @@ export function measuredPreparation(step: PrepStep | null, android: boolean): { 
     return { fraction: null, files: null };
   let files = null;
   if (step.step === "compile") {
-    const m = /^(\d+)\|(\d+)$/.exec(step.detail);
+    const m = /^(\d+)\|(\d+)(?:\|(\d+))?$/.exec(step.detail);
     const total = m ? Number(m[1]) : 0, threads = m ? Number(m[2]) : 0;
     if (!Number.isSafeInteger(total) || total < 1 || !Number.isSafeInteger(threads) || threads < 1)
       return { fraction: null, files: null };
-    files = { done: Math.min(total, Math.round(step.progress * total)), total, threads };
+    const done = Math.min(total, Math.round(step.progress * total));
+    // Counted by several workers at once: it may be a file ahead.
+    files = { done, total, threads, reused: Math.min(done, Number(m?.[3] ?? 0)) };
   }
   return { fraction: step.progress, files };
 }
 
-/** The time left of the compilation, from the pace seen so far: null until that says something.
+/** The time left of the compilation, from the pace of the last minute: null until that says something.
  * Files differ, so it is an estimate, told as one; the steps after it take seconds. */
 export class CompilePace {
   private total = -1;
-  private done = -1;
-  private at = 0;
-  private from: { done: number; at: number } | null = null;
-  /** `total` identifies the work: another one starts again. `done` counts in the same unit. */
-  left(done: number, total: number, now: number): number | null {
-    if (!(total > 0) || !(done >= 0) || done > total || !Number.isFinite(now)) return null;
+  private seen: { done: number; files: number; reused: number; at: number }[] = [];
+  /** `done` of `total`, in files or in bytes; `files` finished so far, `reused` of them taken from
+   * an earlier preparation, in no time. Another `total` is another work. */
+  left(done: number, total: number, files: number, reused: number, now: number): number | null {
+    if (!(total > 0) || !(done >= 0) || done > total || !(reused >= 0) || reused > files || !Number.isFinite(now)) return null;
+    const last = this.seen[this.seen.length - 1];
     // Another game, a retry, or minutes without news (the phone slept): the pace is measured again.
-    if (!this.from || total !== this.total || done < this.done || now < this.at || now - this.at > 120_000)
-      this.from = { done, at: now };
-    this.total = total; this.done = done; this.at = now;
-    const made = done - this.from.done, time = now - this.from.at;
-    if (done === total || time < 20_000 || made < total * 0.03) return null;
+    if (last && (total !== this.total || done < last.done || reused < last.reused || now < last.at || now - last.at > 120_000)) this.seen = [];
+    this.total = total;
+    if (!last || !this.seen.length || now - last.at >= 500 || done !== last.done) this.seen.push({ done, files, reused, at: now });
+    // The minute's first reading is the last one before it began.
+    while (this.seen.length > 2 && this.seen[1].at <= now - 60_000) this.seen.shift();
+    const from = this.seen[0], made = done - from.done, time = now - from.at;
+    if (done === total || time < 20_000 || made < total * 0.01) return null;
+    // Mostly files taken from before: that pace says nothing of those to compile.
+    if ((reused - from.reused) * 2 > files - from.files) return null;
     return (total - done) * time / made;
   }
 }
