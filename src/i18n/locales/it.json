@@ -2102,6 +2102,7 @@
     "techNoMatch": "Nessuna tecnica corrisponde a questo filtro.",
     "techReset": "Ripristina",
     "techHint": "Modifica le 6 tecniche già apprese in questo salvataggio. Scegli uno slot qui sopra per sostituirlo o svuotarlo.",
+    "techBack": "In questo gioco, una tecnica svuotata che il giocatore conosce già al suo livello torna quando carichi il salvataggio. Meglio sostituirla con un’altra.",
     "techUnknown": "Tecnica #{{id}}",
     "noCartridge": "Prima prepara il gioco: nomi e livelli vengono letti dalla cartuccia copiata. Fino ad allora si può cambiare solo il denaro.",
     "closeGame": "Chiudi il gioco prima di modificare un salvataggio: scriverebbe sopra le modifiche.",

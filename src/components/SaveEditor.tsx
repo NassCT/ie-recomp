@@ -591,6 +591,7 @@ export function SaveEditor({ save, gameCode, running, focusUid, onClose }: {
                     </div>
                   )}
                   <p className="hint se-tech-hint">{t("saveEdit.techHint")}</p>
+                  {!ie3 && <p className="hint se-tech-hint">{t("saveEdit.techBack")}</p>}
                   {expandedUses && <p className="hint se-tech-hint">× {t("saveEdit.ie3.usesHint", { max: IE3_EVOLUTION_MAX })}</p>}
                 </div>
               )}

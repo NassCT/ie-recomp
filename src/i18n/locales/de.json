@@ -2102,6 +2102,7 @@
     "techNoMatch": "Keine Spezialtechnik passt zu diesem Filter.",
     "techReset": "Zurücksetzen",
     "techHint": "Ändert die 6 bereits erlernten Spezialtechniken in diesem Spielstand. Wähle oben einen Platz zum Ersetzen oder Leeren.",
+    "techBack": "In diesem Spiel kommt eine geleerte Spezialtechnik, die der Spieler auf seinem Level schon kennt, beim Laden zurück. Ersetze sie besser durch eine andere.",
     "techUnknown": "Spezialtechnik #{{id}}",
     "noCartridge": "Bereite das Spiel zuerst vor: Namen und Level werden aus dem kopierten Modul gelesen. Bis dahin lassen sich nur die Punkte ändern.",
     "closeGame": "Schließe das Spiel vor dem Bearbeiten eines Spielstands: Sonst werden die Änderungen überschrieben.",
