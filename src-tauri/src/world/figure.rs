@@ -79,7 +79,7 @@ fn ds_parts(files: Files) -> Option<Vec<Part>> {
 fn ctr_parts(files: Files) -> Option<Vec<Part>> {
     let colours = |n: usize| files.skins.get(n * SKIN..(n + 1) * SKIN).unwrap_or_default().chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]]));
     let skin: Vec<(u16, u16)> = colours(0).zip(colours(files.skin)).collect();
-    let stand = cgfx::pose(&files.moves, AT_REST)?;
+    let stand = cgfx::pose(&files.moves, AT_REST, None)?;
     let body = cgfx::model(&files.body, &stand)?;
     let hold = *body.node("head")?;
     let mut parts = vec![(body, files.cloth), (cgfx::model(&files.head, &stand)?, files.head), (cgfx::model(&files.face, &HashMap::new())?.carried(&hold), files.face)];

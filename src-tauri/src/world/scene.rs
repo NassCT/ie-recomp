@@ -465,7 +465,7 @@ impl CtrActor {
             let key = (frame, by.map(f32::to_bits));
             if let Some(&n) = known.get(&key) { out.shown.push(n); continue; }
             if (out.states.len() + 1) * out.joints > MOST_JOINTS { return None; }
-            let pose = match moves { Some(d) => cgfx::pose(d, frame)?, None => empty.clone() };
+            let pose = match moves { Some(d) => cgfx::pose(d, frame, self.pieces.first().map(|p| &p.rig))?, None => empty.clone() };
             let mut joints = Vec::with_capacity(out.joints);
             let mut hold = STILL;
             for (i, p) in self.pieces.iter().enumerate() {
@@ -1059,7 +1059,7 @@ mod tests {
             if let Some(model) = one(&inside(&pack), b"BMD0") {
                 if cgfx::textures(model, &[]).is_some_and(|p| !p.is_empty()) { textured += 1; }
                 let files = inside(&pack);
-                if cgfx::Rig::read(model).is_some() && one(&files, b"BCA0").and_then(|d| cgfx::pose(d, 1)).is_some()
+                if cgfx::Rig::read(model).is_some() && one(&files, b"BCA0").and_then(|d| cgfx::pose(d, 1, None)).is_some()
                     && cgfx::MaterialTrack::read(&files).is_some() { animated += 1; }
             }
         }
