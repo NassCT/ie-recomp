@@ -418,8 +418,9 @@ pub(super) fn pose(d: &[u8], frame: usize, rest: Option<&Rig>) -> Option<HashMap
     records(d, to(d, moves + 0x1C)?)?
         .into_iter()
         .map(|(name, node)| {
-            let (turn, place, scale) = (kept(node, 0, 4)?, kept(node, 1, 3)?, kept(node, 2, 3)?);
             let own = rest.and_then(|r| r.names.iter().position(|n| *n == name).map(|i| r.bones[i].local)).unwrap_or(STILL);
+            if u32_at(d, node + 8)? == SEPARATE { return Some((name, separate(d, node, frame as f32, &own)?)); }
+            let (turn, place, scale) = (kept(node, 0, 4)?, kept(node, 1, 3)?, kept(node, 2, 3)?);
             let size: [f32; 3] = std::array::from_fn(|i| own[i].iter().map(|v| v * v).sum::<f32>().sqrt());
             let axes = match turn.as_deref() {
                 Some(&[x, y, z, w]) => [
@@ -435,6 +436,33 @@ pub(super) fn pose(d: &[u8], frame: usize, rest: Option<&Rig>) -> Option<HashMap
         .collect()
 }
 
+/// The kind of a node's movement whose nine numbers each have a channel of their own (the breath of "Protecto-bulle").
+const SEPARATE: u32 = 5;
+
+/// Where such a node stands: its size, its turns around its three axes, its place. Each may be one number, a channel,
+/// or left to the model.
+fn separate(d: &[u8], node: usize, frame: f32, own: &Matrix) -> Option<Matrix> {
+    let flags = u32_at(d, node)?;
+    // The seventh of the ten is not used.
+    let of = |i: usize, rest: f32| -> Option<f32> {
+        if flags >> (16 + i) & 1 == 1 { return Some(rest); }
+        Some(CameraChannel::read(d, node + 12 + 4 * i, flags >> (6 + i) & 1 == 1)?.at(frame))
+    };
+    let size: [f32; 3] = std::array::from_fn(|i| own[i].iter().map(|v| v * v).sum::<f32>().sqrt());
+    let axis = |i: usize| own[i].map(|v| if size[i] > 0. { v / size[i] } else { 0. });
+    let (x, y, z) = (axis(0), axis(1), axis(2));
+    let (a, b, c) = (of(3, y[2].atan2(z[2]))?, of(4, (-x[2]).clamp(-1., 1.).asin())?, of(5, x[1].atan2(x[0]))?);
+    let ((sa, ca), (sb, cb), (sc, cc)) = (a.sin_cos(), b.sin_cos(), c.sin_cos());
+    let turned = [[cb * cc, cb * sc, -sb], [sa * sb * cc - ca * sc, sa * sb * sc + ca * cc, sa * cb], [ca * sb * cc + sa * sc, ca * sb * sc - sa * cc, ca * cb]];
+    let mut out = [[0.; 3]; 4];
+    for i in 0..3 {
+        let grown = of(i, size[i])?;
+        out[i] = turned[i].map(|v| v * grown);
+        out[3][i] = of(7 + i, own[3][i])?;
+    }
+    Some(out)
+}
+
 /// A scalar animation channel is constant or uses sampled float keys (linear or step).
 /// Unsupported or malformed
 /// formats return None rather than fabricating a movement.
@@ -445,10 +473,56 @@ pub(super) enum CameraChannel {
     Steps(Vec<(f32, f32)>),
 }
 
+/// The keys of a part written another way, if it is one: 0xE4, lines between keys of 32 bits; 0xA8, 0x88 and 0x68, curves
+/// between keys of 32, 48 and 96 bits, given here at each frame.
+fn other_keys(d: &[u8], part: usize) -> Option<Option<Vec<(f32, f32)>>> {
+    let (kind, count) = (u32_at(d, part + 8)?, number(d, part + 12)?);
+    if !matches!(kind, 0x68 | 0x88 | 0xA8 | 0xE4) { return Some(None); }
+    if count == 0 || count > MOST { return None; }
+    let begins = float(d, part)?;
+    // Keys of 96 bits are as they are; the others have a scale.
+    let [scale, least, pace] = if kind == 0x68 { [1., 0., 1.] } else { [float(d, part + 0x14)?, float(d, part + 0x18)?, float(d, part + 0x1C)?] };
+    if ![begins, scale, least, pace].iter().all(|v| v.is_finite()) { return None; }
+    if kind == 0xE4 {
+        let keys: Vec<_> = (0..count).map(|i| u32_at(d, part + 0x20 + 4 * i).map(|w| (begins + (w & 0xFFF) as f32 * pace, (w >> 12) as f32 * scale + least))).collect::<Option<_>>()?;
+        return keys.windows(2).all(|k| k[0].0 < k[1].0).then_some(Some(keys));
+    }
+    // The frame, the value, how much it changes in a frame: on 48 bits, in 32nds and in 256ths; on 32, whole and in 32nds.
+    let keys: Vec<[f32; 3]> = (0..count).map(|i| {
+        if kind == 0x68 {
+            let of = |k: usize| float(d, part + 0x14 + 12 * i + 4 * k);
+            return Some([begins + of(0)?, of(1)?, of(2)?]);
+        }
+        if kind == 0xA8 {
+            let w = u32_at(d, part + 0x20 + 4 * i)?;
+            return Some([begins + (w & 0xFF) as f32 * pace, (w >> 8 & 0xFFF) as f32 * scale + least, (w as i32 >> 20) as f32 / 32.]);
+        }
+        let half = |k: usize| super::u16_at(d, part + 0x20 + 6 * i + 2 * k);
+        Some([begins + half(0)? as f32 / 32. * pace, half(1)? as f32 * scale + least, half(2)? as i16 as f32 / 256.])
+    }).collect::<Option<_>>()?;
+    let (first, last) = (keys[0], keys[count - 1]);
+    if !keys.as_flattened().iter().all(|v| v.is_finite()) || last[0] - first[0] > MOST as f32 || keys.windows(2).any(|k| k[0][0] >= k[1][0]) { return None; }
+    let mut out = vec![];
+    for k in keys.windows(2) {
+        let ([a, v, rise], [b, w, fall]) = (k[0], k[1]);
+        let long = b - a;
+        for n in 0..long.ceil() as usize {
+            let t = n as f32 / long;
+            let curve = (1. + 2. * t) * (1. - t) * (1. - t) * v + t * (1. - t) * (1. - t) * long * rise + t * t * (3. - 2. * t) * w + t * t * (t - 1.) * long * fall;
+            out.push((a + n as f32, curve));
+        }
+    }
+    out.push((last[0], last[1]));
+    Some(Some(out))
+}
+
 impl CameraChannel {
     fn read(d: &[u8], at: usize, constant: bool) -> Option<Self> {
         if constant { return Some(Self::Constant(float(d, at)?)); }
         let group = to(d, at)?;
+        if number(d, group + 0x10)? == 1 {
+            if let Some(keys) = other_keys(d, to(d, group + 0x14)?)? { return Some(Self::Keys(keys)); }
+        }
         let parts = (0..number(d, group + 0x10)?).map(|i| {
             let part = to(d, group + 0x14 + 4 * i)?;
             Some((part, float(d, part)?, u32_at(d, part + 8).filter(|kind| matches!(kind, 0xC0 | 0xC4))? == 0xC0))
@@ -706,6 +780,49 @@ mod tests {
         let mut spark = STILL;
         spark[3][0] = 3.;
         assert_eq!(seen[1], Some(spark));
+    }
+
+    #[test]
+    fn a_node_moved_number_by_number_keeps_what_the_movement_leaves_out() {
+        let mut d = vec![0; 0x40];
+        // Its height is twice, it is a quarter turned around z, it goes to 7 in x: the rest is the model's.
+        put(&mut d, 0, (0x3FF & !(1 << 1 | 1 << 5 | 1 << 7)) << 16 | 0x3FF << 6);
+        put(&mut d, 12 + 4, 2f32.to_bits());
+        put(&mut d, 12 + 20, std::f32::consts::FRAC_PI_2.to_bits());
+        put(&mut d, 12 + 28, 7f32.to_bits());
+        let own = [[3., 0., 0.], [0., 1., 0.], [0., 0., 1.], [1., 2., 4.]];
+        let near = |a: Matrix, b: Matrix| a.iter().flatten().zip(b.iter().flatten()).all(|(a, b)| (a - b).abs() < 1e-5);
+        assert!(near(separate(&d, 0, 0., &own).unwrap(), [[0., 3., 0.], [-2., 0., 0.], [0., 0., 1.], [7., 2., 4.]]));
+        // Nothing said: as the model, turned any way.
+        put(&mut d, 0, 0x3FF << 16);
+        let (s, c) = 0.5f32.sin_cos();
+        let own = [[c, 0., -s], [0., 2., 0.], [s, 0., c], [1., 2., 4.]];
+        assert!(near(separate(&d, 0, 0., &own).unwrap(), own));
+    }
+
+    #[test]
+    fn keys_on_fewer_bits_are_read() {
+        let part = |kind: u32, count: u32, scale: f32, least: f32, words: &[u32]| {
+            let mut d = vec![0; 0x80];
+            put(&mut d, 0, 4);
+            put(&mut d, 4 + 0x10, 1);
+            put(&mut d, 4 + 0x14, 0x40 - (4 + 0x14));
+            for (i, w) in [0, 0, kind, count, 0, scale.to_bits(), least.to_bits(), 1f32.to_bits()].iter().chain(words).enumerate() { put(&mut d, 0x40 + 4 * i, *w); }
+            CameraChannel::read(&d, 0, false)
+        };
+        // Lines: 1 at frame 0, 5 at frame 2.
+        let lines = part(0xE4, 2, 2., 1., &[0, 2 << 12 | 2]).unwrap();
+        assert_eq!([0., 1., 2., 9.].map(|f| lines.at(f)), [1., 3., 5., 5.]);
+        // A curve from 0 to 4 in 4 frames, flat at both ends: half-way at the middle, and slow at first.
+        let curve = part(0x88, 2, 1., 0., &[0, 128 << 16, 4]).unwrap();
+        assert_eq!([0., 1., 2., 4.].map(|f| curve.at(f)), [0., 0.625, 2., 4.]);
+        let short = part(0xA8, 2, 1., 0., &[0, 4 << 8 | 4]).unwrap();
+        assert_eq!([0., 1., 2., 4.].map(|f| short.at(f)), [0., 0.625, 2., 4.]);
+        // On 96 bits, the keys begin where the others have their scale: here 3 at frame 0, then 1 at frame 1.
+        let wide = part(0x68, 2, 0., 3., &[1f32.to_bits(), 1f32.to_bits(), 0]).unwrap();
+        assert_eq!([0., 1.].map(|f| wide.at(f)), [3., 1.]);
+        assert!(part(0x80, 1, 1., 0., &[0]).is_none());
+        assert!(part(0xE4, 2, 1., 0., &[1, 1]).is_none());
     }
 
     #[test]
