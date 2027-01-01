@@ -134,6 +134,10 @@ pub struct Material {
     pub sides: [bool; 2],
     /// Its number on the console, where two surfaces of one number seen through are not laid over each other.
     pub number: Option<u8>,
+    /// Laid whole over what is behind it, whatever its texture says (a setting of the 3DS).
+    pub whole: bool,
+    /// Its turn among the surfaces seen through, whichever model they are of (3DS): the lowest goes first.
+    pub turn: u8,
     /// How the texture is placed: its scale, its turn (sine, cosine), its move.
     pub placed: Placed,
 }

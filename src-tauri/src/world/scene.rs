@@ -872,7 +872,8 @@ impl Scene {
     /// - the objects: how many, then for each: whether it is flat over the picture, how many joints,
     ///   states and meshes; the state shown at each frame (all ones: none); for each mesh how its texture
     ///   repeats (bits: across, down, turned over across, down) its sides drawn (front, back), then its
-    ///   number on the console and one more (none: 0), how many corners, and the corners: the joint, the place, the place on the texture, the colour (one
+    ///   number on the console and one more (none: 0; 7 bits), whether it is laid whole, its turn among
+    ///   what is seen through (8 bits), how many corners, and the corners: the joint, the place, the place on the texture, the colour (one
     ///   byte each, and whether it has one); for each state the joints (4 lines of 3), then for each mesh
     ///   its colour (4), its texture's scale, turn and move (2 each) and its picture.
     pub fn bytes(&self) -> Vec<u8> {
@@ -897,7 +898,7 @@ impl Scene {
             [o.flat as usize, o.joints, o.states.len(), o.meshes.len()].into_iter().for_each(|v| put(v as u32));
             o.shown.iter().for_each(|&s| put(s));
             for m in &o.meshes {
-                put(m.paint.repeat.into_iter().chain(m.paint.flip).chain(m.paint.sides).enumerate().fold(m.paint.number.map_or(0, |n| (1 + n as u32) << 6), |all, (i, on)| all | (on as u32) << i));
+                put(m.paint.repeat.into_iter().chain(m.paint.flip).chain(m.paint.sides).enumerate().fold(m.paint.number.map_or(0, |n| (1 + n as u32) << 6) | (m.paint.whole as u32) << 13 | (m.paint.turn as u32) << 14, |all, (i, on)| all | (on as u32) << i));
                 put(m.corners.len() as u32);
                 for (joint, c) in &m.corners {
                     put(*joint as u32);
@@ -1100,6 +1101,10 @@ mod tests {
             if let Ok(out) = std::env::var("IE_TEST_OUT") {
                 std::fs::write(out, s.bytes()).unwrap();
             }
+            if let Ok(d) = std::env::var("IE_TEST_DIR") {
+                std::fs::write(Path::new(&d).join(format!("{}.scene", t.id)), s.bytes()).unwrap();
+            }
+            println!("SCENE {} {}", t.id, t.name);
             made += 1;
         }
         println!("{made} animated scenes");

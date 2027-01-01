@@ -206,6 +206,12 @@ struct Bone {
     inverse: Matrix,
 }
 
+/// Where a texture is put, from the 3DS's own numbers: it is moved, then made bigger, from its bottom; ours are
+/// read from the top.
+fn laid(scale: [f32; 2], angle: f32, by: [f32; 2]) -> super::nitro::Placed {
+    super::nitro::Placed { scale, turn: [angle.sin(), angle.cos()], by: [scale[0] * by[0], 1. - scale[1] + scale[1] * by[1]] }
+}
+
 /// Geometry and binding, parsed only once for a whole movement.
 pub(super) struct Rig {
     pub materials: Vec<Material>,
@@ -222,12 +228,27 @@ impl Rig {
         // A material refers to its texture by name. Player materials also encode the name in
         // their own label, but effects do not (and the texture names may contain underscores).
         let paint = records(d, to(d, o + 0xC0)?)?;
-        let materials: Vec<Material> = paint.iter().map(|(name, mat)| Material {
-            texture: to(d, mat + 0x3A0).and_then(|at| text(d, at)).filter(|n| !n.is_empty())
-                .unwrap_or_else(|| name.split('_').next().unwrap_or_default().to_string()),
-            colour: std::array::from_fn(|i| float(d, mat + 0x40 + 4 * i).unwrap_or(1.).clamp(0., 1.)),
-            sides: [true; 2],
-            ..Default::default()
+        let materials: Vec<Material> = paint.iter().map(|(name, mat)| {
+            // Words sent to the console's chip: the sides left out, how the colours mix, how the texture repeats.
+            let word = |at: usize| u32_at(d, mat + at).unwrap_or(0);
+            // Notes of any length may come before what tells about the texture: it is followed, not guessed.
+            let mapper = to(d, mat + 0x274);
+            let told = |at: usize| mapper.and_then(|m| u32_at(d, m + at)).unwrap_or(0);
+            let repeat = if told(0x1C) & 0xFFFF == 0x81 { told(0x24) } else { 0 };
+            let (across, down) = (repeat >> 12 & 7, repeat >> 8 & 7);
+            let value = |i: usize| float(d, mat + 0x17C + 4 * i);
+            let placed = (|| Some(laid([value(0)?, value(1)?], value(2)?, [value(3)?, value(4)?])))().unwrap_or_default();
+            Material {
+                texture: mapper.and_then(|m| to(d, m + 0x64)).and_then(|at| text(d, at)).filter(|n| !n.is_empty())
+                    .unwrap_or_else(|| name.split('_').next().unwrap_or_default().to_string()),
+                colour: std::array::from_fn(|i| float(d, mat + 0x40 + 4 * i).unwrap_or(1.).clamp(0., 1.)),
+                repeat: [across > 1, down > 1],
+                flip: [across == 3, down == 3],
+                sides: [word(0x110) != 1, word(0x110) != 2],
+                whole: word(0x144) & 0xFFFF == 0x100 && word(0x148) >> 16 & 0xFF == 1,
+                placed,
+                ..Default::default()
+            }
         }).collect();
         let mut out = Rig { corners: vec![vec![]; materials.len()], materials,
             paints: paint.into_iter().map(|(name, _)| name).collect(),
@@ -244,6 +265,7 @@ impl Rig {
         for mesh in list(d, o + 0xB4)? {
             let (shape, paint) = (*shapes.get(number(d, mesh + 0x18)?)?, number(d, mesh + 0x1C)?);
             let into = out.corners.get_mut(paint)?;
+            out.materials[paint].turn = *d.get(mesh + 0x25)?;
             let buffer = *list(d, shape + 0x38)?.first()?;
             let (bytes, from, step) = (u32_at(d, buffer + 0x14)? as usize, to(d, buffer + 0x18)?, number(d, buffer + 0x24)?);
             let mut fields = HashMap::new();
@@ -480,18 +502,17 @@ impl MaterialTrack {
 
     pub fn at(&self, frame: f32, material: &Material) -> ([f32; 4], super::nitro::Placed) {
         let mut colour = material.colour;
-        let mut placed = material.placed;
         for (i, c) in colour.iter_mut().enumerate() {
             if let Some(v) = &self.diffuse[i] { *c = v.at(frame).clamp(0., 1.); }
             if let Some(v) = &self.constant[i] { *c *= v.at(frame).clamp(0., 1.); }
         }
-        for i in 0..2 {
-            if let Some(v) = &self.scale[i] { placed.scale[i] = v.at(frame); }
-            if let Some(v) = &self.translate[i] { placed.by[i] = v.at(frame); }
-        }
-        if let Some(v) = &self.rotate[0] {
-            let angle = v.at(frame);
-            placed.turn = [angle.sin(), angle.cos()];
+        let mut placed = material.placed;
+        if [&self.scale[0], &self.scale[1], &self.translate[0], &self.translate[1], &self.rotate[0]].iter().any(|c| c.is_some()) {
+            // What the movement leaves out keeps the material's own number.
+            let own = [placed.by[0] / placed.scale[0], (placed.by[1] - 1.) / placed.scale[1] + 1.].map(|v| if v.is_finite() { v } else { 0. });
+            let now = |c: &[Option<CameraChannel>; 2], own: [f32; 2]| std::array::from_fn(|i| c[i].as_ref().map_or(own[i], |v| v.at(frame)));
+            let angle = self.rotate[0].as_ref().map_or(placed.turn[0].atan2(placed.turn[1]), |v| v.at(frame));
+            placed = laid(now(&self.scale, placed.scale), angle, now(&self.translate, own));
         }
         (colour, placed)
     }
