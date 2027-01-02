@@ -111,7 +111,7 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
   const bodies: Record<string, () => ReactNode> = {
     online: () => <OnlinePrefsSection onNote={onNote} />,
     play: () => g && game && <PlaySection g={g} save={save} game={game} ctr={ctr} onNote={onNote} />,
-    display: () => g && <DisplaySection g={g} save={save} ctr={ctr} family={family} ownMenus={game?.game === "iego"} />,
+    display: () => g && <DisplaySection g={g} save={save} ctr={ctr} family={family} ownMenus={game?.game === "iego" || game?.id === "YEEJ"} />,
     sound: () => g && <SoundSection g={g} save={save} ctr={ctr} />,
     controls: () => <ControlsSection key={g ? "read" : "reading"} g={g} save={save} ctr={ctr} multi={multi} hasGame={!!game} />,
     accessibility: () => <AccessibilitySection onNote={onNote} g={g} save={save} multi={multi} />,

@@ -1,5 +1,5 @@
 // The launcher's look (Settings › Launcher › Theme): a class on the page, whose tokens (tokens.css) and shapes
-// (theme-arcade.css, theme-victory.css) replace the base ones. Our menus in Inazuma Eleven 1 and 2 have the same looks (settings.rs, `theme_to_game`).
+// (theme-arcade.css, theme-victory.css) replace the base ones. Our menus in Inazuma Eleven 1, 2 and 3 have the same looks (settings.rs, `theme_to_game`).
 import { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./backend";

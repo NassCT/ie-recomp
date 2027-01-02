@@ -84,10 +84,8 @@ $env:IE_3DS_KIT_DIR = $kit3.FullName
 $env:IE_SERVER_URL = $Server
 if ($Trials) {
     $env:NTR_TRIALS = "1"
-    $env:NTR_WEATHER_VOLUME = "1"
     $env:NTR_SMOOTH_MODELS = "1"   # rounder characters and cleaner textures in the 3D scenes
     $env:NTR_CLEAN_TEXTURES = "1"
-    $env:NTR_THEME = "inazuma"  # the one at the start; the pause menu's Display page changes it
     $env:VITE_IE_TRIALS = "1"
     if ($Trials -eq "legend") { $env:NTR_MATCH_DIFFICULTY = "legend" }
     Write-Host "== Trials:  on (match level: $Trials)"

@@ -581,7 +581,7 @@ pub async fn link_cartridge(app: &tauri::AppHandle, v: &crate::cartridge::Versio
     Ok(cartridge_source(v).is_some())
 }
 
-/// Sync a real DS menu theme with the launcher without overwriting other game
+/// Sync the game's menu theme with the launcher without overwriting other game
 /// settings or the global preferences when another game is selected.
 pub fn theme_before_play(data: &std::path::Path, v: &crate::cartridge::Version, theme: crate::settings::Theme) -> Result<(), String> {
     let mut game = crate::settings::load(data);

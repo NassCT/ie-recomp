@@ -2138,7 +2138,15 @@ describe("src/lib/virtualList.ts & Editor/SaveEditor virtualization", () => {
     assert.equal(cartridges.versionInUse(games.filter((g) => g.game !== "ie3"), "ie3"), undefined);
   });
 
-  test("Home comes first on both sides, and three tabs (the wiki's hidden for now) hold the other Solo pages but Settings, in the order of Q / E", async () => {
+  test("every way to start a game gives it the launcher's theme", () => {
+    const playing = readFileSync(new URL("../src-tauri/src/commands/playing.rs", import.meta.url), "utf8");
+    for (const start of ["fn ds_spawner(", "fn play_3ds("]) {
+      const body = playing.slice(playing.indexOf(start)).split("\n}\n")[0];
+      assert.match(body, /settings::theme_to_game\(&d\.data, v\)/, start);
+    }
+  });
+
+  test("Home comes first on both sides, and three tabs hold the other Solo pages but Settings, in the order of Q / E", async () => {
     const nav = sources("components/Nav.tsx");
     const held = [...nav.matchAll(/label: "tabs\.\w+", icon: "\w+", pages: \[([^\]]*)\]/g)].map((m) => m[1].match(/\w+/g));
     assert.equal(held.length, 3);

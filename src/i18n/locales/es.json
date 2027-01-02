@@ -937,7 +937,7 @@
     "gameMenus": {
       "onlyOriginal": "Esta versión solo ofrece los menús originales.",
       "name": "Menús del juego",
-      "desc": "El menú del propio juego.",
+      "desc": "Los menús originales, o menús modernos en el tema, diálogos incluidos.",
       "original": "Originales (DS)",
       "modern": "Modernos"
     },

@@ -118,10 +118,10 @@ export function DisplaySection({ g, save, ctr = false, family, ownMenus = false 
       {(!android || ctr) && <Opt k="vsync" desc={ctr ? t("settings.vsync.desc3ds") : undefined}><Pick values={["auto", "on", "off"]} labels={[t("settings.vsync.auto"), t("settings.vsync.on"), t("settings.vsync.off")]} value={g["video.vsync"]} onChange={set("video.vsync")} /></Opt>}
       {family && <>
       <Opt k="showFps">{toggle("video.show_fps")}</Opt>
-      {!dsPhone && <Group>{t("settings.groups.appearance")}</Group>}
-      {/* Inazuma Eleven GO has only its own menus. */}
-      {!dsPhone && <Opt k="gameMenus" dim={!menus} desc={menus ? undefined : t("settings.gameMenus.onlyOriginal")}><Pick values={menus ? ["original", "modern"] : ["original"]} disabled={!menus}
-        labels={[ctr ? native : t("settings.gameMenus.original"), ...(menus ? [t("settings.gameMenus.modern")] : [])]} value={menus ? g["video.game_menus"] : "original"} onChange={(v) => menus && set("video.game_menus")(v)} /></Opt>}
+      <Group>{t("settings.groups.appearance")}</Group>
+      {/* Inazuma Eleven GO and the Japanese Inazuma Eleven have only their own menus. */}
+      <Opt k="gameMenus" dim={!menus} desc={menus ? undefined : t("settings.gameMenus.onlyOriginal")}><Pick values={menus ? ["original", "modern"] : ["original"]} disabled={!menus}
+        labels={[ctr ? native : t("settings.gameMenus.original"), ...(menus ? [t("settings.gameMenus.modern")] : [])]} value={menus ? g["video.game_menus"] : "original"} onChange={(v) => menus && set("video.game_menus")(v)} /></Opt>
       <More label={t("settings.sections.advanced")} open={apiValue !== "auto"}>
         <Opt k="renderer" desc={apiValue === undefined ? t("settings.renderer.unavailable") : android ? t("settings.renderer.descAndroid") : ctr ? t("settings.renderer.desc3ds") : undefined}><Pick values={apis} labels={apis.map((a) => android && !ctr && a === "opengl" ? "OpenGL ES" : t(`settings.renderer.choices.${a}`))} value={apiValue} onChange={set("video.api")} /></Opt>
       </More>

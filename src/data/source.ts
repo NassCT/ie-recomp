@@ -519,7 +519,7 @@ export type OnPlay = "stay" | "minimize" | "close";
  *  `warnOtherVersion`: ask before importing or playing a save made with another version. */
 /** The launcher's two sides (the title bar's switch): Solo, or Multiplayer (IE1 online). */
 export type LauncherMode = "solo" | "multi";
-/** The look of the launcher and of our menus in the DS games (Settings › Launcher, lib/theme.ts). */
+/** The look of the launcher and of our menus in the games (Settings › Launcher, lib/theme.ts). */
 export const themes = ["inazuma", "arcade", "victory_dark", "victory_light"] as const;
 /** One switch for the themes, offered since 2027-01-02 (Inazuma and the console's menus at the start). false leaves these alone in their lists, whatever was chosen (it is kept). The DS games have the same switch (`kThemesOffered` in host.cpp). */
 export const themesOffered: boolean = true;

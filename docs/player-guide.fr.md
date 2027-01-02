@@ -133,7 +133,7 @@ Paramètres › Général choisit ce que fait le launcher quand le jeu démarre 
 
 ## Les thèmes et la météo
 
-Les deux sont coupés au départ. **Réglages › Général › Thème** change l'apparence du launcher et du menu Pause dans les trois jeux : Inazuma (par défaut), Arcade, Victory Dark ou Victory Light. **Réglages › Affichage › Menus du jeu** met aussi le menu du jeu dans ce thème (« Modernes »). **Réglages › Jeu** choisit l'heure et la météo dehors : un soir, la neige, la pluie, des feuilles… Un lieu qui a déjà sa propre météo, comme le blizzard à Hokkaidō, la garde. Le menu Pause a les mêmes réglages.
+Les deux sont coupés au départ. **Paramètres › Général › Thème** change l'apparence du launcher et du menu Pause dans les trois jeux : Inazuma (par défaut), Arcade, Victory Dark ou Victory Light. **Paramètres › Affichage › Menus du jeu** met aussi le menu du jeu dans ce thème (« Modernes »). **Paramètres › Jeu** choisit l'heure et la météo dehors : un soir, la neige, la pluie, des feuilles… Un lieu qui a déjà sa propre météo, comme le blizzard à Hokkaidō, la garde. Le menu Pause a les mêmes réglages.
 
 ## Sur Linux
 

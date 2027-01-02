@@ -64,7 +64,7 @@ pub(crate) async fn versions(app: tauri::AppHandle) -> Result<Vec<VersionInfo>, 
         let inv = crate::mobile::inventory(&app).await.map_err(|_| String::from(fail("game.inventoryUnavailable")))?;
         let ready = |v: &cartridge::Version| inv.modules.iter().any(|m| m.game_code == v.code && m.compatible);
         let current = crate::mobile::select_current(&app, &inv).code;
-        return Ok(cartridge::versions().iter().map(|v| VersionInfo {
+        return Ok(cartridge::versions().iter().filter(|v| v.game != "iego" || v.code == current || inv.modules.iter().any(|m| m.game_code == v.code)).map(|v| VersionInfo {
             code: v.code, id: v.id, game: v.game, platform: v.platform, region: v.region,
             title: v.title, stem: v.stem, editor: v.editor, table_editor: v.supports_table_tools(),
             cartridge_linked: Some(crate::mobile::cartridge_source(v).is_some()),
@@ -93,6 +93,8 @@ pub(crate) async fn versions(app: tauri::AppHandle) -> Result<Vec<VersionInfo>, 
         let sessions = report::latest_session_updates(&report::logs_dir(&d.data));
         Ok(cartridge::versions()
             .iter()
+            // Inazuma Eleven GO is listed only with a game kit that has it: the released ones do not.
+            .filter(|v| v.game != "iego" || v.code == current || sdk3.as_ref().is_some_and(|s| s.supports(v)))
             .map(|v| VersionInfo {
                 code: v.code,
                 id: v.id,

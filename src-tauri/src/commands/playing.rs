@@ -258,6 +258,10 @@ pub(crate) fn play_3ds(app: tauri::AppHandle, d: paths::Paths, v: &'static cartr
     let mod_dir = prepare_3ds::module_dir(&d, v);
     let (data_dir, shots_dir) = (d.data.clone(), d.shots.clone());
     let config_path = game::ini_of(&data_dir, v);
+    // The launcher and our menus in the game share one theme, as on DS.
+    if let Err(e) = settings::theme_to_game(&d.data, v) {
+        eprintln!("[settings] {e}");
+    }
     let spawn = move || {
         let mut cmd = prepare_3ds::launch_command(&exe, &dump, &data_dir, &shots_dir, &config_path, &mod_dir, &game_dir, diagnostic);
         configure_restart_env(&mut cmd, on_play);
@@ -418,11 +422,9 @@ async fn mobile_play(app: tauri::AppHandle, save: Option<String>, force: Option<
     } else {
         game::new_save_of(&data, v)?
     };
-    // One launcher theme, including the actual game's modern DS menus;
+    // One launcher theme, including the actual game's modern menus;
     // the user's accessibility preferences remain local and unaltered.
-    if !v.is_3ds() {
-        let _ = crate::mobile::theme_before_play(&data, v, global.launcher.theme);
-    }
+    let _ = crate::mobile::theme_before_play(&data, v, global.launcher.theme);
     if game_prefs.remember_before_play().is_err() { eprintln!("[settings] Could not read game preferences"); }
     if let Err(e) = crate::mobile::launch(&app, v.code, global.launcher.diagnostic).await {
         if v.is_3ds() && !renames.is_empty() {

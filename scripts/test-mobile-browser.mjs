@@ -50,7 +50,7 @@ try {
       assert.ok(bounds.doc <= bounds.viewport + 1, `${prefix}: horizontal overflow`);
       if (mobile) assert.ok(bounds.main.width > 0 && bounds.main.height > 100, `${prefix}: main content too small`);
       if (mobile) {
-        assert.equal(bounds.tabs.length, 4, "hidden Wiki does not get a tab");
+        assert.equal(bounds.tabs.length, 5, "Home, My game, Mods, Wiki and Settings");
         for (const r of bounds.tabs) assert.ok(r.width >= 44 && r.height >= 44, `${prefix}: undersized touch tab`);
         assert.equal(await page.locator(".mobile-preview").isVisible(), true, "label sample data in every mobile preview");
         if (width > height) assert.ok(bounds.dock.left > bounds.main.right - 1, "landscape dock is a side rail");

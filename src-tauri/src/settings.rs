@@ -125,8 +125,11 @@ pub struct SentTheme {
     pub theme: Theme,
 }
 
-/// Before a game starts: its file gets the launcher's theme.
+/// Before a game starts: its file gets the launcher's theme. Inazuma Eleven GO has none.
 pub fn theme_to_game(data: &Path, v: &Version) -> Result<(), String> {
+    if v.game == "iego" {
+        return Ok(());
+    }
     // One changed in Pause while the launcher was closed counts first.
     theme_from_game(data)?;
     let mut s = load(data);
@@ -439,6 +442,10 @@ mod tests {
         pause(ie3, "victory_dark");
         theme_from_game(&d).unwrap();
         assert_eq!(load(&d).launcher.theme, Theme::VictoryDark);
+        // Inazuma Eleven GO has none.
+        let go = version_of("AE4P").unwrap();
+        theme_to_game(&d, go).unwrap();
+        assert!(!ini_of(&d, go).exists());
         std::fs::remove_dir_all(&d).unwrap();
     }
 }

@@ -699,6 +699,15 @@ pub fn moved_value<'a>(id: &str, value: &'a str) -> &'a str {
         "smaa"
     } else if id == "video.resolution_3d" && value.parse::<i64>().is_ok_and(|n| n > MAX_3D_SCALE && n <= OLD_MAX_3D_SCALE) {
         "8"
+    } else if id == "video.sky_time" || id == "video.sky_weather" {
+        // The words of Inazuma Eleven 3's first versions.
+        match (value.to_ascii_lowercase().as_str(), id == "video.sky_time") {
+            ("default", _) => "game",
+            ("dynamic", true) => "cycle",
+            ("dynamic", false) => "changing",
+            ("sunset", true) => "evening",
+            _ => value,
+        }
     } else {
         value
     }
@@ -943,6 +952,9 @@ mod tests {
         assert!(write_text_for("", &one("video.game_menus", "modern"), true).is_ok());
         assert_eq!(read_text("[video]\ngame_menus = modern\n")["video.game_menus"], "modern");
         assert_eq!(read_text("")["video.game_menus"], "original");
+        // Inazuma Eleven 3's first words for the sky.
+        let old = read_text("[video]\nsky_time = sunset\nsky_weather = dynamic\n");
+        assert_eq!((old["video.sky_time"].as_str(), old["video.sky_weather"].as_str()), ("evening", "changing"));
     }
 
     #[test]
