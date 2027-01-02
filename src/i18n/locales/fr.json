@@ -1219,6 +1219,7 @@
         "choices": {
           "game": "Par défaut",
           "cycle": "Dynamique",
+          "dawn": "Aube",
           "evening": "Coucher du soleil",
           "night": "Nuit",
           "clock": "L'heure du PC"
@@ -1231,7 +1232,10 @@
           "game": "Par défaut",
           "changing": "Dynamique",
           "petals": "Fleurs de cerisier",
+          "leaves": "Feuilles d’automne",
+          "clouds": "Nuages de passage",
           "snow": "Neige",
+          "blizzard": "Blizzard",
           "rain": "Pluie",
           "storm": "Orage",
           "fog": "Brume"
@@ -1239,7 +1243,7 @@
       },
       "skySeasons": {
         "name": "Suivre la saison",
-        "desc": "Pour la météo dynamique : la neige seulement en hiver, les fleurs de cerisier seulement au printemps. Désactivé : toutes, toute l'année."
+        "desc": "Pour la météo dynamique : la neige seulement en hiver, les fleurs de cerisier seulement au printemps, les feuilles seulement en automne. Désactivé : toutes, toute l'année."
       },
       "train": {
         "name": "Train entre les deux jeux",

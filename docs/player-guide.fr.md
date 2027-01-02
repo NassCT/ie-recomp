@@ -80,11 +80,9 @@ Lorsque tu lances le jeu depuis **RecompLauncher**, **Recomp Achievements** sync
 
 L'onglet Galerie montre tes captures (F12 dans le jeu). Avec plusieurs versions, filtre-les par version. Un double clic (ou Entrée, A) en montre une en grand : les flèches, ← → ou LB / RB passent à la précédente et à la suivante. « Copier » (Espace, X) met l'image dans le presse-papiers, pour la coller dans un message ; « Supprimer » la met de côté, et « Supprimées » la remet.
 
-<!-- The wiki is hidden for now (`wikiOffered` in src/data/source.ts).
 ## Le wiki
 
 L'onglet Wiki est lu dans ta propre cartouche. **Lieux** montre la carte du jeu de chaque lieu, avec ses sorties, ses coffres et les joueurs qui y attendent ; clique sur un repère pour le suivre (un nombre : plusieurs joueurs au même endroit), et sur Retour pour revenir. **Joueurs** dit où attend chaque joueur à recruter (et à quel niveau il arrive et son prix, quand on les connaît) ; **Objets**, les coffres et les boutiques où trouver chaque objet ; **Boutiques**, ce que chacune vend.
--->
 
 ## L'image
 
@@ -132,6 +130,10 @@ L'onglet Éditeur modifie les joueurs (noms, surnom dans la recherche de joueurs
 ## Les réglages du launcher
 
 Paramètres › Général choisit ce que fait le launcher quand le jeu démarre : rester ouvert, se réduire (il revient quand le jeu se ferme) ou se fermer. On y coupe aussi la recherche automatique des mises à jour (le launcher ne cherche alors que quand tu le demandes, dans Nouveautés ou Paramètres › À propos). Dans Paramètres › Avancé, « Préparer à nouveau » reconstruit le jeu préparé depuis la copie de ta cartouche, comme la première fois, si le jeu se comporte bizarrement : sauvegardes, mods et réglages restent tels quels. Paramètres › À propos liste les projets sur lesquels IE Recomp repose et leurs licences.
+
+## Les thèmes et la météo
+
+Les deux sont coupés au départ. **Réglages › Général › Thème** change l'apparence du launcher et du menu Pause dans les trois jeux : Inazuma (par défaut), Arcade, Victory Dark ou Victory Light. **Réglages › Affichage › Menus du jeu** met aussi le menu du jeu dans ce thème (« Modernes »). **Réglages › Jeu** choisit l'heure et la météo dehors : un soir, la neige, la pluie, des feuilles… Un lieu qui a déjà sa propre météo, comme le blizzard à Hokkaidō, la garde. Le menu Pause a les mêmes réglages.
 
 ## Sur Linux
 

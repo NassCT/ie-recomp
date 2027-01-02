@@ -82,11 +82,9 @@ Quando avvii il gioco tramite **RecompLauncher**, **Recomp Achievements** sincro
 
 La scheda Galleria mostra i tuoi screenshot (F12 nel gioco). Con più versioni, puoi filtrarli per versione. Un doppio clic (o Invio, A) ne mostra uno in grande: le frecce, ← → o LB / RB passano al precedente e al successivo. «Copia» (Spazio, X) mette l’immagine negli appunti, per incollarla in un messaggio; «Elimina» la mette da parte, ed «Eliminati» la ripristina.
 
-<!-- The wiki is hidden for now (`wikiOffered` in src/data/source.ts).
 ## Il wiki
 
 La scheda Wiki è letta dalla tua cartuccia. **Luoghi** mostra la mappa del gioco di ogni luogo, con le uscite, i forzieri e i giocatori che aspettano lì; clicca un segno per seguirlo (un numero: più giocatori nello stesso punto) e Indietro per tornare. **Giocatori** dice dove aspetta ogni giocatore da reclutare (e a che livello arriva e il suo prezzo, quando si conoscono); **Oggetti** i forzieri e i negozi che hanno ogni oggetto; **Negozi** che cosa vende ognuno.
--->
 
 ## L’immagine
 
@@ -134,6 +132,10 @@ La scheda Editor cambia i giocatori (nomi, soprannome nella ricerca giocatori, r
 ## Le impostazioni del launcher
 
 Impostazioni › Generale sceglie cosa fa il launcher quando il gioco parte: resta aperto, si riduce (ricompare quando il gioco si chiude) o si chiude. Disattiva anche la ricerca automatica degli aggiornamenti (il launcher cerca allora solo quando lo chiedi, in Novità o Impostazioni › Informazioni). In Impostazioni › Avanzate, «Prepara di nuovo il gioco» ricostruisce il gioco preparato dalla copia della tua cartuccia, come la prima volta, se il gioco si comporta male: salvataggi, mod e impostazioni restano come sono. Impostazioni › Informazioni elenca i progetti su cui si basa IE Recomp e le loro licenze.
+
+## I temi e il meteo
+
+All'inizio sono spenti. **Impostazioni › Generale › Tema** cambia l'aspetto del launcher e del menu Pausa nei tre giochi: Inazuma (predefinito), Arcade, Victory Dark o Victory Light. **Impostazioni › Schermo › Menu del gioco** mette in quel tema anche il menu del gioco («Moderni»). **Impostazioni › Gioco** sceglie l'ora e il meteo all'aperto: una sera, la neve, la pioggia, le foglie… Un luogo che ha già il suo meteo, come la bufera a Hokkaido, lo mantiene. Il menu Pausa ha le stesse impostazioni.
 
 ## Su Linux
 

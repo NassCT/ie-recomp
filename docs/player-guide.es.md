@@ -82,11 +82,9 @@ Al iniciar el juego mediante **RecompLauncher**, **Recomp Achievements** sincron
 
 La pestaña Galería muestra tus capturas de pantalla (F12 en el juego). Si tienes varias versiones, puedes filtrarlas por versión. Un doble clic (o Intro, A) amplía una captura; las flechas, ← → o LB / RB pasan a la anterior y la siguiente. «Copiar» (Espacio, X) copia la imagen al portapapeles para pegarla en cualquier mensaje; «Borrar» la aparta y «Borradas» la restaura.
 
-<!-- The wiki is hidden for now (`wikiOffered` in src/data/source.ts).
 ## La wiki
 
 La pestaña Wiki se lee de tu propio cartucho. **Lugares** muestra el mapa del juego de cada lugar, con sus salidas, sus cofres y los jugadores que esperan allí; haz clic en una marca para seguirla (un número: varios jugadores en el mismo punto) y en Atrás para regresar. **Jugadores** dice dónde espera cada jugador que puedes fichar (y a qué nivel llega y su precio, cuando se conocen); **Objetos**, los cofres y las tiendas que tienen cada objeto; **Tiendas**, lo que vende cada una.
--->
 
 ## Imagen
 
@@ -134,6 +132,10 @@ La pestaña Editor permite modificar jugadores (nombres, apodo en el buscador, p
 ## Ajustes del lanzador
 
 Ajustes › General elige qué hace el lanzador al iniciar el juego: seguir abierto, minimizarse (vuelve al cerrar el juego) o cerrarse. También permite desactivar la búsqueda automática de actualizaciones (el lanzador solo comprobará cuando tú lo pidas en Novedades o en Ajustes › Acerca de). En Ajustes › Avanzado, «Preparar el juego de nuevo» recompila el juego a partir de tu copia del cartucho, como la primera vez, si algo falla: tus partidas, mods y ajustes quedan intactos. Ajustes › Acerca de muestra los proyectos sobre los que se basa IE Recomp y sus licencias.
+
+## Los temas y el tiempo
+
+Al principio están desactivados. **Ajustes › General › Tema** cambia el aspecto del launcher y del menú Pausa en los tres juegos: Inazuma (por defecto), Arcade, Victory Dark o Victory Light. **Ajustes › Pantalla › Menús del juego** pone también el menú del juego en ese tema («Modernos»). **Ajustes › Juego** elige la hora y el tiempo al aire libre: una tarde, nieve, lluvia, hojas… Un lugar que ya tiene su propio tiempo, como la ventisca de Hokkaido, lo conserva. El menú Pausa tiene los mismos ajustes.
 
 ## En Linux
 

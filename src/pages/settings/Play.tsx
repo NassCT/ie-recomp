@@ -13,7 +13,7 @@ import { Group, Opt, Pick } from "./rows";
 const hasDifficulty = (g: GameSettings, game: Game) => g["has.match_difficulty"] === "true" && game.id !== "YEEJ";
 
 const levels = ["normal", "hard", "expert"], speeds = ["game", "fast", "instant"], faster = ["2", "3", "4", "6", "8", "10"], back = ["10", "30", "60", "120"];
-const hours = ["game", "cycle", "evening", "night", "clock"], weathers = ["game", "changing", "petals", "snow", "rain", "storm", "fog"];
+const hours = ["game", "cycle", "dawn", "evening", "night", "clock"], weathers = ["game", "changing", "petals", "leaves", "clouds", "snow", "blizzard", "rain", "storm", "fog"];
 
 /** The choices, and the value of the settings file when it is another one. */
 const withOwn = (list: string[], own?: string) => (!own || list.includes(own) ? list : [...list, own].sort((a, b) => +a - +b));
@@ -33,7 +33,7 @@ export function PlaySection({ g, save, game, ctr, onNote }: { g: GameSettings; s
   // The train between IE1 and IE2: what the other game lacks for it is said under the switch.
   const other = g["train.other"] ?? "none", line = other !== "none";
   const lacks = line && other !== "ready" && (other !== "station" || g["game.station"] === "true");
-  const dynamic = !ctr && g["video.sky_weather"] === "changing";
+  const sky = game.game !== "iego", dynamic = sky && g["video.sky_weather"] === "changing";
   return (
     <>
       <Group>{t("settings.groups.match")}</Group>
@@ -46,9 +46,9 @@ export function PlaySection({ g, save, game, ctr, onNote }: { g: GameSettings; s
         onChange={(v) => save(v === "off" ? { "game.rewind": "false" } : { "game.rewind": "true", "game.rewind_seconds": v })} /></Opt>
       {isAndroidLauncher() && !ctr && <Opt k="mobile.suspendState">{toggle("game.suspend_state")}</Opt>}
       <Group>{t("settings.groups.atmosphere")}</Group>
-      {list("skyTime", "video.sky_time", hours, !ctr)}
-      {list("skyWeather", "video.sky_weather", weathers, !ctr)}
-      <Opt k="play.skySeasons" dim={!dynamic} desc={ctr ? missing : undefined}><Toggle on={dynamic && g["video.sky_seasons"] === "true"} onChange={dynamic ? (v) => save({ "video.sky_seasons": String(v) }) : undefined} /></Opt>
+      {list("skyTime", "video.sky_time", hours, sky)}
+      {list("skyWeather", "video.sky_weather", weathers, sky)}
+      <Opt k="play.skySeasons" dim={!dynamic} desc={sky ? undefined : missing}><Toggle on={dynamic && g["video.sky_seasons"] === "true"} onChange={dynamic ? (v) => save({ "video.sky_seasons": String(v) }) : undefined} /></Opt>
       {trialsOffered && !isAndroidLauncher() && <>
         <Group>{t("settings.groups.travel")}</Group>
         <Opt k="play.train" dim={!line} desc={line ? undefined : missing}><Toggle on={line && g["game.station"] === "true"} onChange={line ? (v) => save({ "game.station": String(v) }) : undefined} /></Opt>

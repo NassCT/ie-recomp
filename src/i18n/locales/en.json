@@ -1219,6 +1219,7 @@
         "choices": {
           "game": "Default",
           "cycle": "Dynamic",
+          "dawn": "Dawn",
           "evening": "Sunset",
           "night": "Night",
           "clock": "Your PC's clock"
@@ -1231,7 +1232,10 @@
           "game": "Default",
           "changing": "Dynamic",
           "petals": "Cherry blossom",
+          "leaves": "Autumn leaves",
+          "clouds": "Passing clouds",
           "snow": "Snow",
+          "blizzard": "Blizzard",
           "rain": "Rain",
           "storm": "Storm",
           "fog": "Fog"
@@ -1239,7 +1243,7 @@
       },
       "skySeasons": {
         "name": "Follow the season",
-        "desc": "For the dynamic weather: snow in winter only, cherry blossom in spring only. Off: all of them, all year."
+        "desc": "For the dynamic weather: snow in winter only, cherry blossom in spring only, falling leaves in autumn only. Off: all of them, all year."
       },
       "train": {
         "name": "Train between the two games",

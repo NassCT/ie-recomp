@@ -82,11 +82,9 @@ Wenn du das Spiel über **RecompLauncher** startest, synchronisiert **Recomp Ach
 
 Der Reiter Galerie zeigt deine Bildschirmfotos (F12 im Spiel). Bei mehreren Versionen kannst du nach Version filtern. Ein Doppelklick (oder Eingabe, A) vergrößert ein Bild; Pfeile, ← → oder LB / RB wechseln zum vorherigen oder nächsten. „Kopieren“ (Leertaste, X) kopiert das Bild in die Zwischenablage; „Löschen“ legt es beiseite und „Gelöscht“ holt es zurück.
 
-<!-- The wiki is hidden for now (`wikiOffered` in src/data/source.ts).
 ## Wiki
 
 Der Tab Wiki wird aus deinem eigenen Modul gelesen. **Orte** zeigt die Karte des Spiels für jeden Ort mit Ausgängen, Truhen und den Spielern, die dort warten; klicke auf eine Markierung, um ihr zu folgen (eine Zahl: mehrere Spieler an derselben Stelle), und auf Zurück, um zurückzukehren. **Spieler** sagt, wo jeder Spieler zum Anwerben wartet (und, wenn bekannt, mit welchem Level er kommt und was er kostet); **Items** die Truhen und Läden mit dem jeweiligen Item; **Läden**, was jeder verkauft.
--->
 
 ## Bild
 
@@ -134,6 +132,10 @@ Der Reiter Editor ändert Spieler (Namen, Spitzname in der Spielersuche, Positio
 ## Launcher-Einstellungen
 
 Unter Einstellungen › Allgemein legst du fest, was der Launcher beim Spielstart tut: offen bleiben, minimieren (kommt nach dem Spiel zurück) oder schließen. Dort lässt sich auch die automatische Update-Suche abschalten (dann prüft der Launcher nur noch auf Klick unter Neuigkeiten oder Einstellungen › Über). Einstellungen › Erweitert: „Spiel erneut vorbereiten“ baut das Spiel aus deiner Modulkopie wie beim ersten Mal neu, falls etwas klemmt: Spielstände, Mods und Einstellungen bleiben erhalten. Einstellungen › Über listet alle verwendeten Projekte und Lizenzen auf.
+
+## Designs und Wetter
+
+Beides ist anfangs aus. **Einstellungen › Allgemein › Design** ändert das Aussehen des Launchers und des Pausemenüs in den drei Spielen: Inazuma (Standard), Arcade, Victory Dark oder Victory Light. **Einstellungen › Anzeige › Spielmenüs** zeigt auch das Menü des Spiels in diesem Design („Modern“). **Einstellungen › Spiel** wählt Uhrzeit und Wetter im Freien: Abend, Schnee, Regen, Laub… Ein Ort mit eigenem Wetter, etwa der Schneesturm in Hokkaido, behält es. Das Pausemenü hat dieselben Einstellungen.
 
 ## Unter Linux
 

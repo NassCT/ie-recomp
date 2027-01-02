@@ -1219,6 +1219,7 @@
         "choices": {
           "game": "Predeterminado",
           "cycle": "Dinámico",
+          "dawn": "Amanecer",
           "evening": "Puesta de sol",
           "night": "Noche",
           "clock": "La hora del PC"
@@ -1231,7 +1232,10 @@
           "game": "Predeterminado",
           "changing": "Dinámico",
           "petals": "Flores de cerezo",
+          "leaves": "Hojas de otoño",
+          "clouds": "Nubes de paso",
           "snow": "Nieve",
+          "blizzard": "Ventisca",
           "rain": "Lluvia",
           "storm": "Tormenta",
           "fog": "Niebla"
@@ -1239,7 +1243,7 @@
       },
       "skySeasons": {
         "name": "Seguir la estación",
-        "desc": "Para el tiempo dinámico: la nieve solo en invierno, las flores de cerezo solo en primavera. Desactivado: todos, todo el año."
+        "desc": "Para el tiempo dinámico: la nieve solo en invierno, las flores de cerezo solo en primavera, las hojas solo en otoño. Desactivado: todos, todo el año."
       },
       "train": {
         "name": "Tren entre los dos juegos",

@@ -105,9 +105,9 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "video", key: "swap_screens", kind: BOOL, default: "false" },
     Setting { section: "video", key: "api", kind: Kind::Choice(&["auto", "d3d11", "d3d12", "vulkan", "metal", "opengl"]), default: "auto" },
     Setting { section: "video", key: "post_aa", kind: Kind::Choice(&["off", "smaa"]), default: "off" },
-    // The hour and the weather of the outdoor places and of the matches (IE1 and IE2).
-    Setting { section: "video", key: "sky_time", kind: Kind::Choice(&["game", "cycle", "evening", "night", "clock"]), default: "game" },
-    Setting { section: "video", key: "sky_weather", kind: Kind::Choice(&["game", "changing", "petals", "snow", "rain", "storm", "fog"]), default: "game" },
+    // The hour and the weather of the outdoor places and of the matches.
+    Setting { section: "video", key: "sky_time", kind: Kind::Choice(&["game", "cycle", "dawn", "evening", "night", "clock"]), default: "game" },
+    Setting { section: "video", key: "sky_weather", kind: Kind::Choice(&["game", "changing", "petals", "leaves", "clouds", "snow", "blizzard", "rain", "storm", "fog"]), default: "game" },
     Setting { section: "video", key: "sky_seasons", kind: BOOL, default: "false" },
     // Sound and speed ([audio] and [game]); three are on a game catalog's page too (catalog.rs, the catalog's settings).
     Setting { section: "audio", key: "volume", kind: Kind::Range(0, 100), default: "35" },
@@ -185,7 +185,7 @@ fn has_3ds(text: &str, name: &str) -> bool {
 }
 
 /// Settings the 3DS engine does not have.
-const ONLY_DS: &[&str] = &["video.game_menus", "video.sky_time", "video.sky_weather", "video.sky_seasons", "audio.native_sound", "game.suspend_state", "game.station"];
+const ONLY_DS: &[&str] = &["audio.native_sound", "game.suspend_state", "game.station"];
 
 /// Whether the game of this file takes the setting (a 3DS engine without the feature does not).
 fn takes(text: &str, id: &str, is_3ds: bool) -> bool {
@@ -940,7 +940,7 @@ mod tests {
         for is_3ds in [false, true] {
             assert!(write_text_for("", &one("video.smooth_textures", "true"), is_3ds).is_ok());
         }
-        assert!(write_text_for("", &one("video.game_menus", "modern"), true).is_err(), "IE3 has no such choice");
+        assert!(write_text_for("", &one("video.game_menus", "modern"), true).is_ok());
         assert_eq!(read_text("[video]\ngame_menus = modern\n")["video.game_menus"], "modern");
         assert_eq!(read_text("")["video.game_menus"], "original");
     }
@@ -1067,7 +1067,7 @@ mod tests {
         assert!(write_text_for("", &one("game.match_difficulty", "hard"), true).is_ok());
         // What it does not have is refused, and read as the DS games' defaults.
         for id in ONLY_DS {
-            let value = if id.ends_with("sky_seasons") || id.ends_with("native_sound") || id.ends_with("suspend_state") || *id == "game.station" { "true" } else if id.ends_with("sky_time") { "night" } else if id.ends_with("sky_weather") { "snow" } else { "modern" };
+            let value = "true";
             assert!(write_text_for("", &one(id, value), true).is_err(), "{id}");
             assert!(write_text_for("", &one(id, value), false).is_ok(), "{id}");
         }

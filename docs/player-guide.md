@@ -80,11 +80,9 @@ When you launch the game through **RecompLauncher**, **Recomp Achievements** syn
 
 The Gallery tab shows your screenshots (F12 in the game). With several versions, filter them by version. A double click (or Enter, A) shows one large: the arrows, ← → or LB / RB go to the previous and next. "Copy" (Space, X) puts the picture on the clipboard, to paste it in a message; "Delete" sets it aside, and "Deleted" puts it back.
 
-<!-- The wiki is hidden for now (`wikiOffered` in src/data/source.ts).
 ## Wiki
 
 The Wiki tab is read from your own cartridge. **Places** shows the game's map of each place with its exits, its chests and the players waiting there; click a mark to follow it (a number is several players at the same spot), and Back to return. **Players** says where each player to recruit waits (and the level they join at and their price, when they are known); **Items** the chests and shops that have each item; **Shops** what each one sells.
--->
 
 ## Picture
 
@@ -132,6 +130,10 @@ The Editor tab changes the players (names, position, element, FP, TP, stats, spe
 ## Launcher settings
 
 Settings › General chooses what the launcher does when the game starts: stay open, minimise (it comes back when the game closes) or close. It also turns off the automatic look for updates (the launcher then only looks when you ask, in News or Settings › About). In Settings › Advanced, "Prepare the game again" rebuilds the prepared game from your cartridge copy, as the first time, if the game misbehaves: saves, mods and settings stay as they are. Settings › About lists the projects IE Recomp is built on and their licences.
+
+## Themes and weather
+
+Both are off at the start. **Settings › General › Theme** changes the look of the launcher and of the Pause menu in the three games: Inazuma (the default), Arcade, Victory Dark or Victory Light. **Settings › Display › Game menus** also puts the game's own menu in that theme ("Modern"). **Settings › Game** chooses the hour and the weather outdoors: an evening, snow, rain, leaves… A place that already has its own weather, such as the blizzard in Hokkaido, keeps it. The Pause menu has the same settings.
 
 ## On Linux
 

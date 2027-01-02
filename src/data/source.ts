@@ -521,15 +521,15 @@ export type OnPlay = "stay" | "minimize" | "close";
 export type LauncherMode = "solo" | "multi";
 /** The look of the launcher and of our menus in the DS games (Settings › Launcher, lib/theme.ts). */
 export const themes = ["inazuma", "arcade", "victory_dark", "victory_light"] as const;
-/** One switch for the themes. false leaves Inazuma and the DS's menus alone in their lists, whatever was chosen (it is kept). The games have the same switch (`kThemesOffered` in host.cpp). */
-export const themesOffered: boolean = false;
-/** The VS Code task « Launcher: newest of everything + trials »: the development launcher shows the trials and the wiki. Never in a built launcher. */
+/** One switch for the themes, offered since 2027-01-02 (Inazuma and the console's menus at the start). false leaves these alone in their lists, whatever was chosen (it is kept). The DS games have the same switch (`kThemesOffered` in host.cpp). */
+export const themesOffered: boolean = true;
+/** The VS Code task « Launcher: newest of everything + trials »: the development launcher shows the trials. Never in a built launcher. */
 const trying: boolean = (import.meta as { env?: { DEV?: boolean; VITE_IE_TRIALS?: string } }).env?.DEV === true && (import.meta as { env?: { VITE_IE_TRIALS?: string } }).env?.VITE_IE_TRIALS === "1";
 /** What is not ready: the matches with the buttons, their statistics, the speedrun timer, the train between IE1 and IE2. false hides them; the games keep them
  *  off too (NTR_TRIALS in the engines), but a train asked for in their file runs. */
 export const trialsOffered: boolean = false || trying;
-/** The wiki shows in the tabs, in the search and in the keys' round. Hidden until its page is ready (roadmap 4.10): nothing leads to it. */
-export const wikiOffered: boolean = false || trying;
+/** The wiki shows in the tabs, in the search and in the keys' round (roadmap 4.10), since 2027-01-02. false: nothing leads to it. */
+export const wikiOffered: boolean = true;
 /** The private multiplayer work stays inaccessible in normal launcher builds. Account and cloud saves are independent. */
 export const multiplayerOffered: boolean = false;
 export type ThemeId = (typeof themes)[number];

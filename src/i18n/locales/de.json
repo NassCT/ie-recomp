@@ -1219,6 +1219,7 @@
         "choices": {
           "game": "Standard",
           "cycle": "Dynamisch",
+          "dawn": "Morgendämmerung",
           "evening": "Sonnenuntergang",
           "night": "Nacht",
           "clock": "Uhrzeit des PCs"
@@ -1231,7 +1232,10 @@
           "game": "Standard",
           "changing": "Dynamisch",
           "petals": "Kirschblüten",
+          "leaves": "Herbstlaub",
+          "clouds": "Ziehende Wolken",
           "snow": "Schnee",
+          "blizzard": "Schneesturm",
           "rain": "Regen",
           "storm": "Gewitter",
           "fog": "Nebel"
@@ -1239,7 +1243,7 @@
       },
       "skySeasons": {
         "name": "Der Jahreszeit folgen",
-        "desc": "Für das dynamische Wetter: Schnee nur im Winter, Kirschblüten nur im Frühling. Aus: alles, das ganze Jahr."
+        "desc": "Für das dynamische Wetter: Schnee nur im Winter, Kirschblüten nur im Frühling, Herbstlaub nur im Herbst. Aus: alles, das ganze Jahr."
       },
       "train": {
         "name": "Zug zwischen den beiden Spielen",

@@ -39,10 +39,11 @@ export function MobileDisplayRows({ g, ctr, save }: { g: GameSettings; ctr: bool
 
 /** Settings > Display: the pause menu's Display page, in the same order and words; read by the
  *  game when it starts (the pause menu changes them during the game, at once). */
-export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettings; save: (c: GameSettings) => void; ctr?: boolean; family: string }) {
+export function DisplaySection({ g, save, ctr = false, family, ownMenus = false }: { g: GameSettings; save: (c: GameSettings) => void; ctr?: boolean; family: string; ownMenus?: boolean }) {
   const { t } = useTranslation();
   const android = isAndroidLauncher();
   const set = (id: string) => (v: string) => save({ [id]: v });
+  const menus = themesOffered && !ownMenus;
   const on = (id: string) => g[id] === "true";
   const toggle = (id: string, disabled?: boolean) => <Toggle on={on(id) && !disabled} onChange={disabled ? undefined : (v) => save({ [id]: String(v) })} />;
   // Second window and widescreen override the layout, on DS and 3DS. Auto follows the display shape.
@@ -118,9 +119,9 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       {family && <>
       <Opt k="showFps">{toggle("video.show_fps")}</Opt>
       {!dsPhone && <Group>{t("settings.groups.appearance")}</Group>}
-      {/* The 3DS game has only its own menus: shown for the day it has others. */}
-      {!dsPhone && <Opt k="gameMenus" dim={ctr || !themesOffered} desc={ctr || !themesOffered ? t("settings.gameMenus.onlyOriginal") : undefined}><Pick values={themesOffered && !ctr ? ["original", "modern"] : ["original"]} disabled={ctr || !themesOffered}
-        labels={[ctr ? native : t("settings.gameMenus.original"), ...(themesOffered && !ctr ? [t("settings.gameMenus.modern")] : [])]} value={themesOffered ? g["video.game_menus"] : "original"} onChange={(v) => themesOffered && set("video.game_menus")(v)} /></Opt>}
+      {/* Inazuma Eleven GO has only its own menus. */}
+      {!dsPhone && <Opt k="gameMenus" dim={!menus} desc={menus ? undefined : t("settings.gameMenus.onlyOriginal")}><Pick values={menus ? ["original", "modern"] : ["original"]} disabled={!menus}
+        labels={[ctr ? native : t("settings.gameMenus.original"), ...(menus ? [t("settings.gameMenus.modern")] : [])]} value={menus ? g["video.game_menus"] : "original"} onChange={(v) => menus && set("video.game_menus")(v)} /></Opt>}
       <More label={t("settings.sections.advanced")} open={apiValue !== "auto"}>
         <Opt k="renderer" desc={apiValue === undefined ? t("settings.renderer.unavailable") : android ? t("settings.renderer.descAndroid") : ctr ? t("settings.renderer.desc3ds") : undefined}><Pick values={apis} labels={apis.map((a) => android && !ctr && a === "opengl" ? "OpenGL ES" : t(`settings.renderer.choices.${a}`))} value={apiValue} onChange={set("video.api")} /></Opt>
       </More>

@@ -15,8 +15,7 @@ param(
     [string]$BranchDs = "dev",
     [string]$Branch3ds = "ie3-parity",
     [string]$Server = "https://api.ierecomp.com",
-    # What is hidden from players, for this run only: the trials of the pause menus, the menus in the themes, the weather
-    # that knows the scenery with its street lamps, and the launcher's wiki. "legend" also forces that match level.
+    # What is hidden from players, for this run only: the trials of the pause menus and of the launcher. "legend" also forces that match level.
     [ValidateSet("", "menu", "legend")][string]$Trials = "",
     [switch]$NoPull,
     [switch]$LegacyLayout

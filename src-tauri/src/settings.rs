@@ -74,7 +74,7 @@ pub enum Mode {
     Multi,
 }
 
-/// The look of the launcher and of our menus in Inazuma Eleven 1 and 2, one choice for all (`theme_to_game`).
+/// The look of the launcher and of our menus in the games, one choice for all (`theme_to_game`).
 /// One this version does not know (a file of a newer launcher) is Inazuma, and the other settings stay.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", from = "String")]
@@ -125,11 +125,8 @@ pub struct SentTheme {
     pub theme: Theme,
 }
 
-/// Before a game starts: its file gets the launcher's theme. Inazuma Eleven 3 has no themes yet.
+/// Before a game starts: its file gets the launcher's theme.
 pub fn theme_to_game(data: &Path, v: &Version) -> Result<(), String> {
-    if v.is_3ds() {
-        return Ok(());
-    }
     // One changed in Pause while the launcher was closed counts first.
     theme_from_game(data)?;
     let mut s = load(data);
@@ -431,12 +428,17 @@ mod tests {
         assert_eq!(menus("[video]\ntheme = orange\n").as_deref(), Some("modern"));
         assert_eq!(menus("[video]\ntheme = orange\ngame_menus = original\n").as_deref(), Some("original"));
         assert_eq!(menus("[video]\ntheme = night\n"), None);
-        // A value nobody knows, or none, changes nothing. Inazuma Eleven 3's file is left alone.
+        // A value nobody knows, or none, changes nothing.
         pause(ie1, "purple");
         theme_from_game(&d).unwrap();
         assert_eq!(load(&d).launcher.theme, Theme::Inazuma);
+        // Inazuma Eleven 3 has the same themes, both ways.
+        choose(Theme::Arcade);
         theme_to_game(&d, ie3).unwrap();
-        assert!(!ini_of(&d, ie3).exists());
+        assert_eq!(says(ie3).as_deref(), Some("arcade"));
+        pause(ie3, "victory_dark");
+        theme_from_game(&d).unwrap();
+        assert_eq!(load(&d).launcher.theme, Theme::VictoryDark);
         std::fs::remove_dir_all(&d).unwrap();
     }
 }

@@ -5769,7 +5769,7 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual(recruitmentPlan(ix, new Set([12, 13]), marked).completed, 0, "unbookmark does not delete or count a mark");
     assert.equal(recruitmentPlan(ix, favorites, marked).completed, 1, "rebookmark keeps the mark");
     assert.match(sources("pages/wiki/PlayersTab.tsx"), /checked=\{marked.has\(player.uid\)\}/);
-    assert.match(sources("data/source.ts"), /wikiOffered: boolean = false \|\| trying;/);
+    assert.match(sources("data/source.ts"), /wikiOffered: boolean = true;/);
   });
 
   test("direct relations keep condition text and resolve merged players without self or duplicate links", async () => {

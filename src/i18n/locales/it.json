@@ -1219,6 +1219,7 @@
         "choices": {
           "game": "Predefinito",
           "cycle": "Dinamico",
+          "dawn": "Alba",
           "evening": "Tramonto",
           "night": "Notte",
           "clock": "L'ora del PC"
@@ -1231,7 +1232,10 @@
           "game": "Predefinito",
           "changing": "Dinamico",
           "petals": "Fiori di ciliegio",
+          "leaves": "Foglie d’autunno",
+          "clouds": "Nuvole di passaggio",
           "snow": "Neve",
+          "blizzard": "Bufera",
           "rain": "Pioggia",
           "storm": "Temporale",
           "fog": "Nebbia"
@@ -1239,7 +1243,7 @@
       },
       "skySeasons": {
         "name": "Segui la stagione",
-        "desc": "Per il meteo dinamico: la neve solo in inverno, i fiori di ciliegio solo in primavera. Disattivato: tutti, tutto l'anno."
+        "desc": "Per il meteo dinamico: la neve solo in inverno, i fiori di ciliegio solo in primavera, le foglie solo in autunno. Disattivato: tutti, tutto l'anno."
       },
       "train": {
         "name": "Treno tra i due giochi",

@@ -648,7 +648,7 @@ describe("Settings › Accessibility (roadmap 2.3.e)", () => {
 describe("Mobile launcher shell and navigation", () => {
   const game = (id, family, ready = true, current = false) => ({ id, game: family, nameKey: "games.ie1", region: "FR", languages: ["fr"], art: "", ready, current, supported: true });
 
-  test("the touch dock selects the same Solo tabs, including Settings but not hidden Wiki", async () => {
+  test("the touch dock selects the same Solo tabs, including the wiki and Settings", async () => {
     const { MobileNav, tabs } = await import("./components/Nav.tsx");
     const selected = [];
     const tree = MobileNav({ page: "randomizer", mode: "solo", onPage: (p) => selected.push(p) });
@@ -657,7 +657,7 @@ describe("Mobile launcher shell and navigation", () => {
     assert.equal(buttons.filter((b) => b.props["aria-current"] === "page").length, 1);
     buttons.forEach((b) => b.props.onClick());
     assert.deepEqual(selected, ["home", ...tabs.map((tab) => tab.pages[0]), "settings"]);
-    assert.ok(!selected.includes("wiki"), "the mobile interface must not expose the hidden Wiki");
+    assert.ok(selected.includes("wiki"), "the phone has the wiki too");
     const online = MobileNav({ page: "account", mode: "multi", requests: 2, onPage: () => {} });
     assert.equal(online.props.children.length, 6);
     assert.equal(online.props.children.filter((b) => b.props["aria-current"] === "page").length, 1);
@@ -1785,7 +1785,7 @@ describe("Tablet editor and randomizer cartridge capability", () => {
     assert.match(randomizer, /disabled=\{!ok \|\| toolState !== "ready"\}/);
     assert.match(notice, /link \? <MobileCartridgeAction \{\.\.\.link\} \/>/);
     assert.match(app, /linkMobileCartridge\(game.id\)/);
-    assert.match(sources("data/source.ts"), /export const wikiOffered: boolean = false/);
+    assert.match(sources("data/source.ts"), /export const wikiOffered: boolean = true/);
   });
 });
 
