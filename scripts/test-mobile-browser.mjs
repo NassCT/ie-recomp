@@ -64,9 +64,7 @@ try {
         await page.locator(".subnav button").last().click();
         await page.locator(".gallery-filters, .page.gallery, .empty-card").first().waitFor({ state: "visible" });
         await page.locator(".mobile-dock .dock-tab").last().click();
-        const section = page.locator(".mobile-section select");
-        // SideMenu's label wraps the select in some themes.
-        const picker = await section.count() ? section : page.locator("select.mobile-section");
+        const picker = page.locator(".mobile-section select"); // the page loads on demand
         await picker.waitFor({ state: "visible" });
         const options = await picker.locator("option").evaluateAll((els) => els.map((e) => e.value));
         assert.ok(options.length > 3, "settings sections must remain available");
